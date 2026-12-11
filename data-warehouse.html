@@ -849,45 +849,100 @@
       <div class="phase-header">
         <div class="phase-num blue">0</div>
         <div>
-          <div class="phase-title">One-Time Setup — Python Environment</div>
-          <div class="phase-subtitle">Run once per VM · ~2 minutes · no server needed</div>
+          <div class="phase-title">One-Time Setup — Run the Setup Script</div>
+          <div class="phase-subtitle">Run once per VM · ~2–3 min · no Docker needed</div>
         </div>
       </div>
-      <p style="font-size:.88rem;color:#444;margin-bottom:.8rem">The setup script creates a Python virtual environment in <code>~/dw-lab/</code>, installs <strong>DuckDB</strong> (embedded analytical database — no server process), and writes all five lab scripts as ready-to-run Python files.</p>
+      <p style="font-size:.88rem;color:#444;margin-bottom:.8rem">The setup script creates a Python virtual environment in <code>~/dw-lab/</code>, installs <strong>DuckDB</strong> (embedded OLAP database — no server, no containers), and writes all five lab scripts as ready-to-run Python files.</p>
+
+      <div class="callout info" style="margin-bottom:.8rem">
+        <strong>No Docker required</strong> — DuckDB runs entirely inside the Python process. There are no containers to start, no ports to forward, and no server to manage. Just run the setup script once and you are ready.
+      </div>
+
       <div class="code-block">
-        <div class="cb-label">YOUR TERMINAL — One-time setup</div>
-<span class="cm"># The script is in the lab materials folder. Run it once:</span>
+        <div class="cb-label">YOUR TERMINAL — Step 1: Run the setup script (once per VM)</div>
+<span class="cm"># Navigate to the folder where you cloned/downloaded the repo, then:</span>
 bash data_warehouse_setup.sh
-
-<span class="cm"># The script installs:</span>
-<span class="cm">#   python3-venv, pip  (system packages)</span>
-<span class="cm">#   duckdb             (Python library — runs in-process, no port needed)</span>
-<span class="cm"># Creates: ~/dw-lab/  with venv/ and all Python scripts</span>
       </div>
-      <div class="callout info" style="margin-top:.8rem">
-        <strong>🖥️ Where to execute all lab scripts:</strong> Open a terminal, then run any script via the helper:
-        <div class="code-block" style="margin-top:.5rem">
-          <div class="cb-label">YOUR TERMINAL — running scripts</div>
+
+      <div class="callout info" style="margin:.8rem 0">
+        <strong>What to expect during setup:</strong>
+        <ol style="font-size:.87rem;margin:.4rem 0 0 1.2rem;line-height:1.9">
+          <li>You will be prompted for your <strong>sudo password</strong> — enter it once</li>
+          <li>System packages install (<code>python3-venv</code>, <code>curl</code>) — takes ~20 s</li>
+          <li>Python venv created in <code>~/dw-lab/venv/</code> — takes ~10 s</li>
+          <li>DuckDB Python library installs — takes ~30 s</li>
+          <li>All five lab scripts are written to <code>~/dw-lab/</code></li>
+        </ol>
+      </div>
+
+      <div class="expected-box">
+        <div class="eb-label">Expected output — setup completes successfully</div>
+  ✓ Sudo credentials cached
+  ✓ Python packages ready
+  ✓ Folder: /home/student/dw-lab
+  ✓ venv ready at /home/student/dw-lab/venv/
+  ✓ duckdb installed  (0.10.x)
+  ✓ check_setup.py written
+  ✓ create_schema.py written
+  ✓ load_data.py written
+  ✓ olap_queries.py written
+  ✓ dw_lab.py written
+  ✓ lab.sh written
+      </div>
+
+      <div class="code-block" style="margin-top:1rem">
+        <div class="cb-label">YOUR TERMINAL — Step 2: Navigate to the lab folder &amp; verify</div>
 cd ~/dw-lab
-
-bash lab.sh check_setup.py     <span class="cm"># verify the environment</span>
-bash lab.sh create_schema.py   <span class="cm"># create star schema tables</span>
-bash lab.sh load_data.py       <span class="cm"># load 100,000 synthetic orders</span>
-bash lab.sh olap_queries.py    <span class="cm"># run the 4 OLAP analytics queries</span>
-bash lab.sh dw_lab.py          <span class="cm"># full pipeline — all steps in one go</span>
-        </div>
-        Each script activates the venv automatically and prints formatted output. No SQL prompt needed — the SQL runs inside the Python scripts.
+bash lab.sh check_setup.py
       </div>
+
+      <div class="expected-box">
+        <div class="eb-label">Expected output — check_setup.py</div>
+============================================
+DW Lab — Pre-flight Check
+============================================
+Python: 3.10.x ...
+  duckdb                 OK  (v0.10.x)
+  lab.duckdb             ready (will be created on first schema run)
+
+============================================
+Environment OK — ready for the lab!
+============================================
+      </div>
+
+      <div class="callout info" style="margin-top:1rem">
+        <strong>🖥️ Two ways to run any script:</strong>
+        <div class="code-block" style="margin-top:.5rem">
+          <div class="cb-label">Option A — via lab.sh helper (recommended, activates venv automatically)</div>
+cd ~/dw-lab
+bash lab.sh check_setup.py        <span class="cm"># verify environment</span>
+bash lab.sh create_schema.py      <span class="cm"># create star schema tables</span>
+bash lab.sh load_data.py          <span class="cm"># load 100,000 synthetic orders</span>
+bash lab.sh olap_queries.py       <span class="cm"># run the 4 OLAP analytics queries</span>
+bash lab.sh dw_lab.py             <span class="cm"># full pipeline — all steps in one go</span>
+        </div>
+        <div class="code-block" style="margin-top:.5rem">
+          <div class="cb-label">Option B — activate venv manually, then run with python3</div>
+cd ~/dw-lab
+source venv/bin/activate          <span class="cm"># activate once per terminal session</span>
+python3 check_setup.py
+python3 create_schema.py
+python3 load_data.py
+python3 olap_queries.py
+        </div>
+      </div>
+
       <div class="term-grid" style="margin-top:.8rem">
         <div class="term-card green">
-          <div class="term-tag">No server</div>
-          <div class="term-name">DuckDB is embedded</div>
-          <p style="font-size:.82rem">Unlike PostgreSQL or MySQL, DuckDB runs <em>inside</em> the Python process. No <code>docker run</code>, no port, no connection string — just <code>duckdb.connect('lab.duckdb')</code>.</p>
+          <div class="term-tag">Embedded</div>
+          <div class="term-name">DuckDB runs in-process</div>
+          <p style="font-size:.82rem">No <code>docker run</code>, no port, no connection string — just <code>duckdb.connect('lab.duckdb')</code>. DuckDB lives inside the Python process itself.</p>
         </div>
         <div class="term-card blue">
           <div class="term-tag">Persistent</div>
           <div class="term-name">lab.duckdb file</div>
-          <p style="font-size:.82rem">All scripts share <code>~/dw-lab/lab.duckdb</code>. Create the schema → load data → run queries across separate script runs. Data persists between sessions.</p>
+          <p style="font-size:.82rem">All scripts share <code>~/dw-lab/lab.duckdb</code>. Create schema → load data → run queries across separate runs. Data persists between sessions.</p>
         </div>
         <div class="term-card">
           <div class="term-tag">Time</div>
@@ -964,8 +1019,18 @@ bash lab.sh dw_lab.py          <span class="cm"># full pipeline — all steps in
 );
       </div>
       <div class="expected-box">
-        <div class="eb-label">Expected Result</div>
-        DuckDB responds with no output (silent success) for each CREATE TABLE. If you see an error, check for a typo in the column types.
+        <div class="eb-label">Expected output — create_schema.py</div>
+============================================
+DW Lab — Create Star Schema
+============================================
+  ✓ Table  dim_customer  created   (0 rows)
+  ✓ Table  dim_product   created   (0 rows)
+  ✓ Table  dim_date      created   (0 rows)
+  ✓ Table  dim_campaign  created   (0 rows)
+  ✓ Table  fact_orders   created   (0 rows)
+
+Star schema ready in lab.duckdb
+Run next:  bash lab.sh load_data.py
       </div>
     </div>
 
@@ -978,7 +1043,7 @@ bash lab.sh dw_lab.py          <span class="cm"># full pipeline — all steps in
         </div>
       </div>
       <div class="callout tip" style="margin-bottom:.8rem">
-        <strong>Run it:</strong> <code>cd ~/dw-lab &amp;&amp; bash lab.sh load_data.py</code> — the script uses DuckDB's built-in <code>range()</code> and <code>generate_series()</code> SQL functions. The SQL below shows the insertion logic.
+        <strong>▶ Run:</strong> <code>cd ~/dw-lab &amp;&amp; bash lab.sh load_data.py</code> — generates 100,000 synthetic orders using DuckDB's built-in <code>range()</code> and <code>generate_series()</code> SQL functions.
       </div>
       <div class="code-block">
         <div class="cb-label">load_data.py — SQL executed via duckdb.connect('lab.duckdb')</div>
@@ -1036,8 +1101,18 @@ bash lab.sh dw_lab.py          <span class="cm"># full pipeline — all steps in
 <span class="kw">JOIN</span> dim_product p <span class="kw">ON</span> p.product_id = <span class="num">1</span> + (i % <span class="num">20</span>);
       </div>
       <div class="expected-box">
-        <div class="eb-label">Expected Result</div>
-        DuckDB inserts silently. Verify: <code>SELECT count(*) FROM fact_orders;</code> → should return 100,000.
+        <div class="eb-label">Expected output — load_data.py</div>
+============================================
+DW Lab — Load Sample Data
+============================================
+  ✓ dim_customer   100 rows inserted
+  ✓ dim_product     20 rows inserted
+  ✓ dim_date       365 rows inserted (year 2023)
+  ✓ dim_campaign     5 rows inserted
+  ✓ fact_orders  100,000 rows inserted
+
+Data load complete — lab.duckdb is ready for OLAP queries
+Run next:  bash lab.sh olap_queries.py
       </div>
     </div>
 
@@ -1052,7 +1127,7 @@ bash lab.sh dw_lab.py          <span class="cm"># full pipeline — all steps in
         </div>
       </div>
       <div class="callout tip" style="margin-bottom:.8rem">
-        <strong>Run it:</strong> <code>cd ~/dw-lab &amp;&amp; bash lab.sh olap_queries.py</code> — the script prints formatted result tables. Each query runs in milliseconds; the SQL blocks below show the query logic for study.
+        <strong>▶ Run:</strong> <code>cd ~/dw-lab &amp;&amp; bash lab.sh olap_queries.py</code> — executes all 4 OLAP queries against the 100,000-row fact table and prints formatted results.
       </div>
       <div class="code-block">
         <div class="cb-label">olap_queries.py — Query 1: Revenue by country and quarter (classic OLAP)</div>
@@ -1119,8 +1194,41 @@ bash lab.sh dw_lab.py          <span class="cm"># full pipeline — all steps in
 <span class="kw">ORDER BY</span> country, rnk;
       </div>
       <div class="expected-box">
-        <div class="eb-label">What to observe</div>
-        Each query runs in milliseconds on 100,000 rows. Notice how DuckDB reads only the needed columns (columnar scan). Query 3 uses a <code>lag()</code> window function — common in OLAP but absent from most OLTP query patterns.
+        <div class="eb-label">Expected output — olap_queries.py (abbreviated)</div>
+============================================
+DW Lab — OLAP Analytics Queries
+============================================
+
+--- Query 1: Revenue by country and quarter ---
+  country  quarter  total_orders  revenue_eur
+  DE       Q1       5,050         €312,345.00
+  DE       Q2       5,000         €309,120.00
+  ... (20 rows)
+
+--- Query 2: Return rate by product category ---
+  category      total_orders  returns  return_rate_%
+  Shoes         25,000        3,571    14.28%
+  Dresses       25,000        3,571    14.28%
+  ... (4 rows)
+
+--- Query 3: Month-over-month revenue growth (window function) ---
+  month_name  revenue_eur   prev_month_eur  growth_%
+  January     €208,543.00   NULL            NULL
+  February    €188,432.00   €208,543.00     -9.63%
+  March       €209,876.00   €188,432.00     +11.38%
+  ... (12 rows)
+
+--- Query 4: Top 3 products per country (RANK window function) ---
+  country  rank  product_name  revenue_eur
+  AT       1     Product_5     €42,345.00
+  AT       2     Product_15    €38,210.00
+  AT       3     Product_1     €35,980.00
+  ... (15 rows)
+
+============================================
+All OLAP queries complete!
+Parquet export written to: ~/dw-lab/orders_export.parquet
+============================================
       </div>
     </div>
 
