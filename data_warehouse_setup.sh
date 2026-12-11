@@ -39,6 +39,11 @@ echo "  ║   Lab Setup: DuckDB (embedded OLAP — no server needed)     ║"
 echo "  ╚══════════════════════════════════════════════════════════════╝"
 echo -e "${N}"
 
+# ── 0. Prompt for sudo password upfront ──────────────────────────────────────
+banner "Requesting sudo privileges (enter your password once)"
+sudo -v
+ok "Sudo credentials cached"
+
 # ── 1. System packages ────────────────────────────────────────────────────────
 banner "Installing system packages (requires sudo)"
 sudo apt-get update -qq
