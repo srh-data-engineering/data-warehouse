@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lecture 13 — Data Warehouse</title>
+<style>
+  :root {
+    --srh-orange: #c8390a;
+    --srh-orange-light: #fff0eb;
+    --bg: #f8f9fa;
+    --surface: #ffffff;
+    --surface2: #f1f3f5;
+    --border: #dee2e6;
+    --text: #212529;
+    --muted: #6c757d;
+    --green: #0d7a4e;
+    --green-bg: #e6f4ee;
+    --yellow: #856404;
+    --yellow-bg: #fff8e1;
+    --blue: #1557a0;
+    --blue-bg: #e8f0fb;
+    --purple: #5a3d99;
+    --purple-bg: #f0eaf8;
+    --teal: #0d6b6b;
+    --teal-bg: #e4f5f5;
+    --red: #b91c1c;
+    --red-bg: #fef2f2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.65; scroll-behavior: smooth; }
+
+  .hero { background: linear-gradient(135deg, #fff7f4 0%, #fdeee8 100%); border-bottom: 4px solid var(--srh-orange); padding: 2.5rem 2rem 2rem; text-align: center; }
+  .hero-inner { position: relative; }
+  .hero .lecture-num { font-size: 5rem; font-weight: 900; color: var(--srh-orange); line-height: 1; opacity: .15; position: absolute; left: 2rem; top: 1rem; }
+  .hero h1 { font-size: 2.4rem; color: var(--srh-orange); letter-spacing: -0.5px; }
+  .hero .subtitle { color: var(--muted); margin-top: .4rem; font-size: 1rem; }
+  .badge-row { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; margin-top: 1rem; }
+  .badge { background: var(--srh-orange-light); border: 1.5px solid var(--srh-orange); color: var(--srh-orange); border-radius: 20px; padding: .25rem .9rem; font-size: .78rem; font-weight: 700; }
+  .badge.blue { background: var(--blue-bg); border-color: var(--blue); color: var(--blue); }
+  .badge.green { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+  .badge.purple { background: var(--purple-bg); border-color: var(--purple); color: var(--purple); }
+
+  .wrapper { display: flex; max-width: 1400px; margin: 0 auto; }
+  nav.sidebar { width: 240px; min-width: 240px; padding: 1.5rem .9rem; position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--surface); border-right: 1px solid var(--border); }
+  nav.sidebar h3 { font-size: .68rem; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-bottom: .7rem; padding-left: .5rem; }
+  nav.sidebar a { display: block; padding: .38rem .6rem; border-radius: 6px; color: var(--muted); text-decoration: none; font-size: .83rem; transition: all .15s; }
+  nav.sidebar a:hover, nav.sidebar a.active { background: var(--srh-orange-light); color: var(--srh-orange); font-weight: 600; }
+  nav.sidebar .nav-section { margin-top: 1rem; }
+  main { flex: 1; padding: 2rem 2.5rem; max-width: 1120px; }
+
+  .section-title { font-size: 1.45rem; color: var(--srh-orange); border-bottom: 2px solid #f0cfc4; padding-bottom: .5rem; margin: 2.8rem 0 1.2rem; display: flex; align-items: center; gap: .5rem; }
+  .section-title .icon { font-size: 1.25rem; }
+  h2.sub-title { font-size: 1.15rem; color: var(--text); margin: 1.8rem 0 .8rem; padding-bottom: .35rem; border-bottom: 1px solid var(--border); }
+
+  .term-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 1rem; }
+  .term-card { background: var(--surface); border-radius: 10px; border: 1px solid var(--border); border-left: 4px solid var(--srh-orange); padding: 1rem 1.2rem; transition: box-shadow .2s; }
+  .term-card:hover { box-shadow: 0 3px 12px rgba(0,0,0,.09); }
+  .term-card.green  { border-left-color: var(--green);  background: var(--green-bg); }
+  .term-card.blue   { border-left-color: var(--blue);   background: var(--blue-bg); }
+  .term-card.purple { border-left-color: var(--purple); background: var(--purple-bg); }
+  .term-card.teal   { border-left-color: var(--teal);   background: var(--teal-bg); }
+  .term-card.yellow { border-left-color: var(--yellow); background: var(--yellow-bg); }
+  .term-card.red    { border-left-color: var(--red);    background: var(--red-bg); }
+  .term-card .term-name { font-size: 1rem; font-weight: 700; margin-bottom: .3rem; }
+  .term-card .term-tag  { font-size: .68rem; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-bottom: .5rem; }
+  .term-card p  { font-size: .87rem; color: #444; }
+  .term-card ul { font-size: .85rem; color: #444; padding-left: 1.2rem; margin-top: .4rem; }
+  .term-card li { margin-bottom: .25rem; }
+
+  .callout { border-radius: 8px; padding: 1rem 1.2rem; margin: 1rem 0; font-size: .88rem; }
+  .callout.tip  { background: var(--green-bg);  border-left: 4px solid var(--green); }
+  .callout.warn { background: var(--yellow-bg); border-left: 4px solid var(--yellow); }
+  .callout.info { background: var(--blue-bg);   border-left: 4px solid var(--blue); }
+  .callout strong { color: var(--text); }
+  .callout p { margin-top: .4rem; color: #444; }
+
+  .compare-wrapper { overflow-x: auto; margin: 1rem 0; border-radius: 10px; border: 1px solid var(--border); }
+  table.compare { width: 100%; border-collapse: collapse; font-size: .87rem; }
+  table.compare th { padding: .9rem 1rem; text-align: left; background: #fff4f0; color: var(--srh-orange); border-bottom: 2px solid #f0cfc4; font-weight: 700; }
+  table.compare td { padding: .75rem 1rem; border-bottom: 1px solid var(--border); color: #333; vertical-align: top; }
+  table.compare tr:last-child td { border-bottom: none; }
+  table.compare tr:nth-child(even) td { background: #fafafa; }
+  table.compare .win  { color: var(--green); font-weight: 600; }
+  table.compare .lose { color: var(--red); }
+  table.compare .dim  { color: var(--muted); font-style: italic; }
+
+  .code-block { background: #1e1e2e; border-radius: 10px; padding: 1.2rem 1.4rem; margin: 1rem 0; font-family: 'Consolas','Courier New',monospace; font-size: .82rem; line-height: 1.75; overflow-x: auto; color: #cdd6f4; }
+  .code-block .cb-label { display: inline-block; background: rgba(255,255,255,.08); color: #a6e3a1; font-size: .68rem; letter-spacing: 1px; border-radius: 4px; padding: .12rem .55rem; margin-bottom: .7rem; font-weight: 600; }
+  .code-block .kw  { color: #cba6f7; }
+  .code-block .str { color: #a6e3a1; }
+  .code-block .fn  { color: #89b4fa; }
+  .code-block .cm  { color: #6c7086; font-style: italic; }
+  .code-block .cls { color: #f9e2af; }
+  .code-block .num { color: #fab387; }
+  .code-block .op  { color: #89dceb; }
+
+  .diagram-container { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.6rem 1.8rem; margin: 1rem 0; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+  .diagram-container h3 { font-size: 1.1rem; color: var(--text); margin-bottom: 1.2rem; display: flex; align-items: center; gap: .5rem; }
+  .diagram-container h3 .diag-badge { background: var(--srh-orange); color: #fff; font-size: .7rem; border-radius: 5px; padding: .15rem .6rem; font-weight: 700; }
+
+  .diag-btn { padding: .4rem 1rem; border-radius: 6px; border: 1.5px solid var(--srh-orange); background: var(--srh-orange); color: #fff; font-size: .82rem; font-weight: 600; cursor: pointer; transition: all .15s; }
+  .diag-btn:hover { background: #a82d08; border-color: #a82d08; }
+  .diag-btn.sec { background: #fff; color: var(--srh-orange); }
+  .diag-btn.sec:hover { background: var(--srh-orange-light); }
+  .diag-btn.active { background: var(--srh-orange) !important; color: #fff !important; }
+  .diag-hint { font-size: .78rem; color: var(--muted); align-self: center; }
+
+  .step-info { background: var(--surface2); border-radius: 9px; padding: .9rem 1.1rem; margin-top: .8rem; font-size: .88rem; color: #333; border-left: 4px solid var(--srh-orange); min-height: 62px; }
+  .si-label { font-weight: 700; color: var(--srh-orange); font-size: .82rem; letter-spacing: .5px; margin-bottom: .3rem; }
+
+  /* Evolution stage cards */
+  .evo-stages { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .evo-btn { padding: .45rem 1.1rem; border-radius: 20px; border: 1.5px solid var(--border); background: var(--surface2); color: var(--muted); font-size: .82rem; font-weight: 600; cursor: pointer; transition: all .2s; }
+  .evo-btn.active { background: var(--srh-orange); border-color: var(--srh-orange); color: #fff; }
+  .evo-btn:hover:not(.active) { border-color: var(--srh-orange); color: var(--srh-orange); }
+
+  /* OLTP/OLAP two-pane */
+  .two-pane { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0; }
+  @media (max-width: 700px) { .two-pane { grid-template-columns: 1fr; } }
+  .pane { border-radius: 10px; padding: 1.2rem; border: 2px solid; }
+  .pane.oltp { border-color: #1557a0; background: #e8f0fb; }
+  .pane.olap { border-color: #0d7a4e; background: #e6f4ee; }
+  .pane-label { font-size: .68rem; letter-spacing: 2px; text-transform: uppercase; font-weight: 700; margin-bottom: .3rem; }
+  .pane.oltp .pane-label { color: #1557a0; }
+  .pane.olap .pane-label { color: #0d7a4e; }
+  .pane h3 { font-size: 1.1rem; margin-bottom: .6rem; }
+  .pane ul { font-size: .86rem; padding-left: 1.2rem; color: #333; }
+  .pane li { margin-bottom: .3rem; }
+
+  /* Vendor tabs */
+  .vendor-tabs { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .vtab { padding: .4rem 1.1rem; border-radius: 6px; border: 1.5px solid var(--border); background: var(--surface2); color: var(--muted); font-size: .83rem; font-weight: 600; cursor: pointer; transition: all .15s; }
+  .vtab.active { background: var(--srh-orange); border-color: var(--srh-orange); color: #fff; }
+  .vtab:hover:not(.active) { border-color: var(--srh-orange); color: var(--srh-orange); }
+  .vendor-panel { display: none; }
+  .vendor-panel.active { display: block; }
+  .vendor-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .9rem; margin-top: .8rem; }
+  .vcard { background: var(--surface); border-radius: 9px; border: 1px solid var(--border); padding: 1rem; font-size: .86rem; }
+  .vcard strong { display: block; margin-bottom: .3rem; color: var(--text); }
+  .vcard p { color: #444; }
+  .vcard .tag { font-size: .68rem; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-bottom: .5rem; }
+
+  /* Lakehouse comparison cards */
+  .lake-compare { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1rem 0; }
+  @media (max-width: 800px) { .lake-compare { grid-template-columns: 1fr; } }
+  .lc-card { border-radius: 10px; padding: 1.2rem; border: 2px solid; }
+  .lc-card.dw { border-color: #c8390a; background: #fff4f0; }
+  .lc-card.dl { border-color: #1557a0; background: #e8f0fb; }
+  .lc-card.lh { border-color: #0d7a4e; background: #e6f4ee; }
+  .lc-label { font-size: .7rem; letter-spacing: 2px; text-transform: uppercase; font-weight: 700; margin-bottom: .4rem; }
+  .lc-card.dw .lc-label { color: #c8390a; }
+  .lc-card.dl .lc-label { color: #1557a0; }
+  .lc-card.lh .lc-label { color: #0d7a4e; }
+  .lc-card h3 { font-size: 1rem; margin-bottom: .6rem; }
+  .lc-card ul { font-size: .84rem; padding-left: 1.2rem; color: #333; }
+  .lc-card li { margin-bottom: .28rem; }
+
+  /* Phase cards (lab) */
+  .phase-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.4rem 1.6rem; margin-bottom: 1rem; }
+  .phase-header { display: flex; gap: 1rem; align-items: flex-start; margin-bottom: 1rem; }
+  .phase-num { width: 32px; height: 32px; border-radius: 50%; background: var(--srh-orange); color: #fff; font-weight: 700; font-size: .9rem; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .phase-num.blue { background: var(--blue); }
+  .phase-num.green { background: var(--green); }
+  .phase-num.purple { background: var(--purple); }
+  .phase-title { font-weight: 700; font-size: 1rem; color: var(--text); }
+  .phase-subtitle { font-size: .82rem; color: var(--muted); margin-top: .15rem; }
+  .phase-divider { background: var(--srh-orange); color: #fff; border-radius: 8px; padding: .5rem 1.2rem; font-weight: 700; font-size: .9rem; margin: 1.4rem 0 .8rem; letter-spacing: .5px; }
+  .phase-divider.blue { background: var(--blue); }
+  .phase-divider.green { background: var(--green); }
+  .checklist { list-style: none; padding: 0; }
+  .checklist li { padding: .4rem 0 .4rem 1.8rem; border-bottom: 1px solid var(--border); font-size: .88rem; position: relative; }
+  .checklist li:before { content: "☐"; position: absolute; left: 0; color: var(--srh-orange); font-size: 1rem; }
+  .checklist li:last-child { border-bottom: none; }
+  .expected-box { background: var(--green-bg); border: 1px solid #a3d9be; border-radius: 8px; padding: .8rem 1rem; margin-top: .8rem; font-size: .85rem; color: #1a4731; }
+  .eb-label { font-weight: 700; font-size: .72rem; letter-spacing: 1px; text-transform: uppercase; color: var(--green); margin-bottom: .3rem; }
+
+  /* Analytics stack SVG highlight */
+  .arch-node { cursor: pointer; transition: opacity .2s; }
+  .arch-node:hover rect, .arch-node:hover ellipse { filter: brightness(0.9); }
+  .arch-node.dimmed { opacity: 0.3; }
+  .arch-node.highlighted rect { stroke-width: 3 !important; }
+
+  footer { text-align: center; padding: 2rem 1rem; color: var(--muted); font-size: .82rem; border-top: 1px solid var(--border); margin-top: 3rem; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="lecture-num">13</div>
+    <h1>Data Warehouse</h1>
+    <div class="subtitle">SRH Hochschule Heidelberg · Data Engineering 1 · Lecture 13</div>
+    <div class="badge-row">
+      <span class="badge">OLTP vs OLAP</span>
+      <span class="badge blue">Modern Analytics Stack</span>
+      <span class="badge green">Redshift · BigQuery · Snowflake · Synapse</span>
+      <span class="badge purple">Data Lake · Lakehouse</span>
+    </div>
+  </div>
+</div>
+
+<div class="wrapper">
+  <nav class="sidebar">
+    <h3>Contents</h3>
+    <a href="#dw-intro">What is a Data Warehouse?</a>
+    <a href="#analytics-evolution">Analytics Evolution</a>
+    <a href="#oltp-olap">OLTP vs OLAP</a>
+    <a href="#dw-architecture">DW Architecture</a>
+    <a href="#dw-vendors">DW Vendors</a>
+    <a href="#vendor-comparison">Vendor Comparison</a>
+    <a href="#data-lake">Data Lakes</a>
+    <a href="#dw-lake-lakehouse">DW vs Lake vs Lakehouse</a>
+    <a href="#data-storage">Data Storage Types</a>
+    <div class="nav-section">
+      <h3>Hands-On Lab</h3>
+      <a href="#lab">Lab Overview</a>
+      <a href="#lab-duckdb">Part 1 · DuckDB Analytics</a>
+      <a href="#lab-olap">Part 2 · OLAP Queries</a>
+    </div>
+  </nav>
+
+  <main>
+
+    <!-- ══════════════════════════════════════════
+         SECTION 1 · WHAT IS A DATA WAREHOUSE?
+    ══════════════════════════════════════════ -->
+    <div class="section-title" id="dw-intro">
+      <span class="icon">🏭</span> What is a Data Warehouse?
+    </div>
+
+    <p style="font-size:.93rem;color:#444;margin-bottom:1rem">
+      A <strong>Data Warehouse (DW)</strong> is a central repository purpose-built for analytical workloads. Unlike a production database optimised for transactions, a data warehouse is optimised for reading large volumes of historical data, running complex aggregations, and feeding business intelligence (BI) dashboards, reports, and machine-learning models.
+    </p>
+
+    <div class="callout info">
+      <strong>Three things every analytics system must do:</strong>
+      <p>1. <strong>Load</strong> — collect and consolidate data from all operational sources into a central store.<br>
+      2. <strong>Transform</strong> — clean, aggregate, and model data so it is ready for analysis.<br>
+      3. <strong>Present</strong> — visualise, extract, or push data to decision-makers (BI dashboards, reports, ML models).</p>
+    </div>
+
+    <h2 class="sub-title">Industry Example — Zalando (Fashion E-Commerce)</h2>
+    <p style="font-size:.88rem;color:#444;margin-bottom:1rem">
+      Zalando operates across 25 European markets, handling millions of orders, returns, and marketing campaigns daily. This generates data from many sources that need to be unified for business decisions:
+    </p>
+
+    <div class="term-grid">
+      <div class="term-card blue">
+        <div class="term-tag">Source — Operational</div>
+        <div class="term-name">Order Management DB (OLTP)</div>
+        <p>PostgreSQL: orders, customers, products, inventory. High-frequency writes — thousands of transactions per second during peak sales. Schema optimised for consistency, not analytics.</p>
+      </div>
+      <div class="term-card">
+        <div class="term-tag">Source — Behavioural</div>
+        <div class="term-name">Web &amp; App Event Logs</div>
+        <p>Kafka streams: every page view, search query, product click, add-to-cart, and checkout step. Semi-structured JSON. Volume: billions of events per day.</p>
+      </div>
+      <div class="term-card yellow">
+        <div class="term-tag">Source — External</div>
+        <div class="term-name">3rd-Party Marketing Data</div>
+        <p>Google Ads, Meta (Facebook/Instagram) ad performance, affiliate partner data. Loaded via API imports on a daily schedule.</p>
+      </div>
+      <div class="term-card green">
+        <div class="term-tag">Source — Operational</div>
+        <div class="term-name">Returns &amp; Logistics System</div>
+        <p>Returns processing, carrier tracking, warehouse scan events. Each return triggers fraud checks and updates inventory — high write load on its own OLTP cluster.</p>
+      </div>
+    </div>
+
+    <div class="callout tip" style="margin-top:1rem">
+      <strong>The business question that requires a DW:</strong>
+      <p>"Which product categories had the highest return rate across Germany last quarter, broken down by customer age group and acquisition channel — and how does that correlate with our ad spend?" — This query touches 4 different source systems, requires months of history, and would bring down a production DB if run directly.</p>
+    </div>
+
+    <div class="diagram-container" style="margin-top:1.5rem">
+      <h3>🏗️ Zalando's Analytics Architecture <span class="diag-badge">INTERACTIVE</span></h3>
+      <p style="font-size:.85rem;color:var(--muted);margin-bottom:1rem">Click any layer to see what it does and what technologies are used.</p>
+
+      <svg id="arch-svg" viewBox="0 0 760 310" width="100%" style="max-width:760px;display:block;margin:0 auto">
+        <defs>
+          <marker id="aarr" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#6c757d"/></marker>
+          <marker id="aarr-o" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#c8390a"/></marker>
+        </defs>
+
+        <!-- Layer 1: Sources -->
+        <g class="arch-node" id="an-orders" onclick="selectArch('orders')">
+          <rect x="10" y="20" width="110" height="48" rx="8" fill="#e8f0fb" stroke="#1557a0" stroke-width="1.5"/>
+          <text x="65" y="41" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#1557a0">Order DB</text>
+          <text x="65" y="56" text-anchor="middle" font-size="8" fill="#6c757d">PostgreSQL OLTP</text>
+        </g>
+        <g class="arch-node" id="an-events" onclick="selectArch('events')">
+          <rect x="10" y="85" width="110" height="48" rx="8" fill="#fff8e1" stroke="#856404" stroke-width="1.5"/>
+          <text x="65" y="106" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#856404">Event Logs</text>
+          <text x="65" y="121" text-anchor="middle" font-size="8" fill="#6c757d">Kafka / JSON</text>
+        </g>
+        <g class="arch-node" id="an-marketing" onclick="selectArch('marketing')">
+          <rect x="10" y="150" width="110" height="48" rx="8" fill="#f0eaf8" stroke="#5a3d99" stroke-width="1.5"/>
+          <text x="65" y="171" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#5a3d99">Ad Platforms</text>
+          <text x="65" y="186" text-anchor="middle" font-size="8" fill="#6c757d">Google / Meta API</text>
+        </g>
+        <g class="arch-node" id="an-returns" onclick="selectArch('returns')">
+          <rect x="10" y="215" width="110" height="48" rx="8" fill="#e6f4ee" stroke="#0d7a4e" stroke-width="1.5"/>
+          <text x="65" y="236" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#0d7a4e">Returns / WMS</text>
+          <text x="65" y="251" text-anchor="middle" font-size="8" fill="#6c757d">Logistics OLTP</text>
+        </g>
+
+        <!-- Arrows → ETL -->
+        <line x1="120" y1="44"  x2="175" y2="130" stroke="#dee2e6" stroke-width="1.5" marker-end="url(#aarr)"/>
+        <line x1="120" y1="109" x2="175" y2="135" stroke="#dee2e6" stroke-width="1.5" marker-end="url(#aarr)"/>
+        <line x1="120" y1="174" x2="175" y2="145" stroke="#dee2e6" stroke-width="1.5" marker-end="url(#aarr)"/>
+        <line x1="120" y1="239" x2="175" y2="155" stroke="#dee2e6" stroke-width="1.5" marker-end="url(#aarr)"/>
+
+        <!-- Layer 2: ETL/ELT -->
+        <g class="arch-node" id="an-etl" onclick="selectArch('etl')">
+          <rect x="175" y="90" width="130" height="110" rx="10" fill="#fff4f0" stroke="#c8390a" stroke-width="2"/>
+          <text x="240" y="115" text-anchor="middle" font-size="10" font-weight="bold" fill="#c8390a">ETL / ELT Pipeline</text>
+          <text x="240" y="132" text-anchor="middle" font-size="8.5" fill="#6c757d">Extract · Transform</text>
+          <text x="240" y="147" text-anchor="middle" font-size="8.5" fill="#6c757d">Load</text>
+          <text x="240" y="167" text-anchor="middle" font-size="8" fill="#999">Fivetran / dbt / Airflow</text>
+          <text x="240" y="183" text-anchor="middle" font-size="8" fill="#999">Spark / Flink</text>
+        </g>
+
+        <!-- Arrow → DW -->
+        <line x1="305" y1="145" x2="360" y2="145" stroke="#c8390a" stroke-width="2" marker-end="url(#aarr-o)"/>
+
+        <!-- Layer 3: Data Warehouse -->
+        <g class="arch-node" id="an-dw" onclick="selectArch('dw')">
+          <rect x="360" y="80" width="145" height="130" rx="10" fill="#e6f4ee" stroke="#0d7a4e" stroke-width="2.5"/>
+          <text x="432" y="108" text-anchor="middle" font-size="11" font-weight="bold" fill="#0d7a4e">DATA WAREHOUSE</text>
+          <text x="432" y="126" text-anchor="middle" font-size="8.5" fill="#6c757d">Columnar storage</text>
+          <text x="432" y="142" text-anchor="middle" font-size="8.5" fill="#6c757d">Star / Snowflake schema</text>
+          <text x="432" y="158" text-anchor="middle" font-size="8.5" fill="#6c757d">Petabyte-scale OLAP</text>
+          <text x="432" y="178" text-anchor="middle" font-size="8" fill="#999">Redshift · BigQuery</text>
+          <text x="432" y="192" text-anchor="middle" font-size="8" fill="#999">Snowflake · Synapse</text>
+        </g>
+
+        <!-- Arrows → Consumers -->
+        <line x1="505" y1="120" x2="560" y2="60"  stroke="#dee2e6" stroke-width="1.5" marker-end="url(#aarr)"/>
+        <line x1="505" y1="140" x2="560" y2="140" stroke="#dee2e6" stroke-width="1.5" marker-end="url(#aarr)"/>
+        <line x1="505" y1="160" x2="560" y2="215" stroke="#dee2e6" stroke-width="1.5" marker-end="url(#aarr)"/>
+        <line x1="505" y1="175" x2="560" y2="265" stroke="#dee2e6" stroke-width="1.5" marker-end="url(#aarr)"/>
+
+        <!-- Layer 4: Consumers -->
+        <g class="arch-node" id="an-bi" onclick="selectArch('bi')">
+          <rect x="560" y="20" width="120" height="48" rx="8" fill="#fff4f0" stroke="#c8390a" stroke-width="1.5"/>
+          <text x="620" y="41" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#c8390a">BI / Reporting</text>
+          <text x="620" y="56" text-anchor="middle" font-size="8" fill="#6c757d">Tableau · Looker · Metabase</text>
+        </g>
+        <g class="arch-node" id="an-analysis" onclick="selectArch('analysis')">
+          <rect x="560" y="115" width="120" height="48" rx="8" fill="#e8f0fb" stroke="#1557a0" stroke-width="1.5"/>
+          <text x="620" y="136" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#1557a0">Data Analysis</text>
+          <text x="620" y="151" text-anchor="middle" font-size="8" fill="#6c757d">SQL · Python · Jupyter</text>
+        </g>
+        <g class="arch-node" id="an-ml" onclick="selectArch('ml')">
+          <rect x="560" y="190" width="120" height="48" rx="8" fill="#e6f4ee" stroke="#0d7a4e" stroke-width="1.5"/>
+          <text x="620" y="211" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#0d7a4e">Data Science / ML</text>
+          <text x="620" y="226" text-anchor="middle" font-size="8" fill="#6c757d">Notebooks · SageMaker</text>
+        </g>
+        <g class="arch-node" id="an-ds" onclick="selectArch('ds')">
+          <rect x="560" y="253" width="120" height="40" rx="8" fill="#fff8e1" stroke="#856404" stroke-width="1.5"/>
+          <text x="620" y="270" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#856404">Data Science</text>
+          <text x="620" y="284" text-anchor="middle" font-size="8" fill="#6c757d">Reverse ETL / APIs</text>
+        </g>
+
+        <!-- Layer labels -->
+        <text x="65"  y="280" text-anchor="middle" font-size="8.5" fill="#999" font-weight="600">SOURCES (OLTP)</text>
+        <text x="240" y="215" text-anchor="middle" font-size="8.5" fill="#999" font-weight="600">ETL / ELT</text>
+        <text x="432" y="225" text-anchor="middle" font-size="8.5" fill="#999" font-weight="600">ANALYTICS DB (OLAP)</text>
+        <text x="620" y="308" text-anchor="middle" font-size="8.5" fill="#999" font-weight="600">CONSUMERS</text>
+      </svg>
+
+      <div class="step-info" id="arch-info">
+        <div class="si-label">Click a component above to explore it</div>
+        A modern analytics stack separates <strong>operational data</strong> (OLTP sources — where the business runs) from <strong>analytical data</strong> (OLAP — where the business learns). The Data Warehouse sits at the centre, integrating all sources into a single, queryable, historical record.
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         SECTION 2 · ANALYTICS EVOLUTION
+    ══════════════════════════════════════════ -->
+    <div class="section-title" id="analytics-evolution">
+      <span class="icon">📈</span> The Analytics Setup Evolution
+    </div>
+
+    <p style="font-size:.93rem;color:#444;margin-bottom:1rem">
+      Companies don't start with a data warehouse on day one. The analytical setup evolves as the business grows and the pain of simpler approaches becomes unacceptable. Understanding each stage helps you know when to move to the next.
+    </p>
+
+    <div class="diagram-container">
+      <h3>🔄 Four Stages of Analytics Maturity <span class="diag-badge">INTERACTIVE</span></h3>
+      <div class="evo-stages">
+        <button class="evo-btn active" onclick="showEvo(this,'stage1')">Stage 1 · Direct Query</button>
+        <button class="evo-btn" onclick="showEvo(this,'stage2')">Stage 2 · Read Replica</button>
+        <button class="evo-btn" onclick="showEvo(this,'stage3')">Stage 3 · NoSQL Problem</button>
+        <button class="evo-btn" onclick="showEvo(this,'stage4')">Stage 4 · Full DW Stack</button>
+      </div>
+      <div id="evo-detail">
+        <div class="step-info">
+          <div class="si-label">Stage 1 — Direct Query on Production DB</div>
+          <strong>Setup:</strong> BI tool connects directly to the production PostgreSQL/MySQL database.<br><br>
+          <strong>When it works:</strong> Single data source, low traffic, simple reporting needs. Many early-stage startups start here — it costs nothing extra.<br><br>
+          <strong>When it breaks:</strong> Analytics queries (full table scans, GROUP BY across millions of rows) compete with application transactions for I/O and CPU. Users notice slowdowns. Your on-call engineer notices too.<br><br>
+          <strong>The rule:</strong> If your production DB handles &lt;100 transactions/sec and your analytics queries run outside business hours, you can get away with this stage for a while.
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         SECTION 3 · OLTP vs OLAP
+    ══════════════════════════════════════════ -->
+    <div class="section-title" id="oltp-olap">
+      <span class="icon">⚖️</span> OLTP vs OLAP — Two Fundamentally Different Workloads
+    </div>
+
+    <p style="font-size:.93rem;color:#444;margin-bottom:1rem">
+      The root cause of why production databases struggle with analytics is a fundamental mismatch between two very different processing paradigms. Understanding this distinction is the foundation of everything that follows in this lecture.
+    </p>
+
+    <div class="two-pane">
+      <div class="pane oltp">
+        <div class="pane-label">OLTP</div>
+        <h3>Online Transaction Processing</h3>
+        <ul>
+          <li><strong>Purpose:</strong> Run the business day-to-day</li>
+          <li><strong>Orientation:</strong> Transactions — INSERT, UPDATE, DELETE</li>
+          <li><strong>Users:</strong> Application code, clerks, DB admins</li>
+          <li><strong>Unit of work:</strong> Short, simple transactions (ms latency)</li>
+          <li><strong>Rows accessed:</strong> Tens — single order, single user</li>
+          <li><strong>Data:</strong> Current, up-to-the-second accurate</li>
+          <li><strong>Schema:</strong> Normalised (3NF) to avoid duplication</li>
+          <li><strong>DB size:</strong> GBs (keeps only recent data)</li>
+          <li><strong>Examples:</strong> Zalando order DB, bank transactions, hospital appointments</li>
+        </ul>
+      </div>
+      <div class="pane olap">
+        <div class="pane-label">OLAP</div>
+        <h3>Online Analytical Processing</h3>
+        <ul>
+          <li><strong>Purpose:</strong> Learn from the business over time</li>
+          <li><strong>Orientation:</strong> Queries — SELECT with aggregations</li>
+          <li><strong>Users:</strong> Data analysts, data scientists, managers</li>
+          <li><strong>Unit of work:</strong> Complex queries (seconds to minutes)</li>
+          <li><strong>Rows accessed:</strong> Millions to billions — full history</li>
+          <li><strong>Data:</strong> Historical, accuracy maintained over time</li>
+          <li><strong>Schema:</strong> Denormalised star/snowflake for fast reads</li>
+          <li><strong>DB size:</strong> TBs to PBs (years of history retained)</li>
+          <li><strong>Examples:</strong> Monthly revenue by country, churn prediction, ad ROI analysis</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout warn">
+      <strong>Why you can't just run OLAP queries on an OLTP database:</strong>
+      <p>An OLAP query like <code>SELECT country, SUM(revenue) FROM orders GROUP BY country</code> must scan <em>every row</em> in the orders table. On a row-store OLTP DB with 500 million rows, this reads 500 million rows of full order records — most data is irrelevant noise. A columnar OLAP store reads only the <code>country</code> and <code>revenue</code> columns, skipping everything else. At scale, this is the difference between 10 seconds and 10 hours.</p>
+    </div>
+
+    <h2 class="sub-title">OLTP vs OLAP — Full Comparison Table</h2>
+    <div class="compare-wrapper">
+      <table class="compare">
+        <thead>
+          <tr><th>Feature</th><th>OLTP (Online Transaction Processing)</th><th>OLAP (Online Analytical Processing)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Characteristic</strong></td><td>Operational processing — keep the system running</td><td>Informational processing — understand the system</td></tr>
+          <tr><td><strong>Orientation</strong></td><td>Transaction (write-heavy)</td><td>Analysis (read-heavy, complex queries)</td></tr>
+          <tr><td><strong>Users</strong></td><td>Clerks, DBA, application code</td><td>Data analysts, data scientists, executives</td></tr>
+          <tr><td><strong>Function</strong></td><td>Daily operations (place order, update stock)</td><td>Long-term decisions (revenue trends, churn prediction)</td></tr>
+          <tr><td><strong>DB Design</strong></td><td>ER-based, normalised, application-oriented</td><td>Star / Snowflake schema, subject-oriented (facts + dimensions)</td></tr>
+          <tr><td><strong>Data state</strong></td><td>Current — guaranteed up to the second</td><td>Historic — accuracy maintained over months / years</td></tr>
+          <tr><td><strong>Summarisation</strong></td><td>Primitive, highly detailed (single record)</td><td>Summarised, consolidated (aggregated across millions)</td></tr>
+          <tr><td><strong>Unit of work</strong></td><td>Short, atomic transaction (&lt;10ms)</td><td>Complex aggregation query (seconds to minutes)</td></tr>
+          <tr><td><strong>Rows accessed</strong></td><td>Tens</td><td>Millions to billions</td></tr>
+          <tr><td><strong>DB size</strong></td><td>GBs (prune old data regularly)</td><td>&gt;TBs (all history kept forever)</td></tr>
+          <tr><td><strong>Storage format</strong></td><td>Row-store (B-Tree indexes)</td><td>Column-store (Parquet, ORC)</td></tr>
+          <tr><td><strong>Examples</strong></td><td>PostgreSQL, MySQL, Oracle, SQL Server</td><td>Redshift, BigQuery, Snowflake, Azure Synapse, DuckDB</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         SECTION 4 · DW ARCHITECTURE
+    ══════════════════════════════════════════ -->
+    <div class="section-title" id="dw-architecture">
+      <span class="icon">🏗️</span> Data Warehouse Internal Architecture
+    </div>
+
+    <p style="font-size:.93rem;color:#444;margin-bottom:1rem">
+      Modern cloud data warehouses share a common internal architecture — even if the branding differs. Understanding these internals explains why they are so fast at OLAP workloads.
+    </p>
+
+    <div class="term-grid">
+      <div class="term-card blue">
+        <div class="term-tag">Storage Layer</div>
+        <div class="term-name">Columnar Storage (Parquet / ORC)</div>
+        <p>Data is stored column-by-column, not row-by-row. Reading a 2-column aggregate over a 1 billion-row table reads only 2 columns from disk — 90%+ of I/O is skipped compared to a row store.</p>
+        <ul>
+          <li>High compression (same data type in a column)</li>
+          <li>Vectorised CPU operations on column batches</li>
+          <li>Separated from compute — cloud object storage (S3, GCS)</li>
+        </ul>
+      </div>
+      <div class="term-card red">
+        <div class="term-tag">Compute Layer</div>
+        <div class="term-name">MPP — Massively Parallel Processing</div>
+        <p>A query is split into fragments and distributed across tens to thousands of compute nodes simultaneously. Each node processes its slice of data in parallel. Results are merged by the coordinator.</p>
+        <ul>
+          <li><strong>Shared-nothing MPP</strong> (Redshift): each node has its own storage slice</li>
+          <li><strong>Shared-disk MPP</strong> (BigQuery, Snowflake): compute and storage are independent and separately scalable</li>
+        </ul>
+      </div>
+      <div class="term-card">
+        <div class="term-tag">Schema Design</div>
+        <div class="term-name">Star Schema — Facts + Dimensions</div>
+        <p>The DW schema is <em>denormalised</em> intentionally. A central <strong>Fact Table</strong> (orders, events) holds numeric measures. Surrounding <strong>Dimension Tables</strong> (customer, product, time, geography) describe context. JOINs are fast because there are few of them and dimension tables are small.</p>
+      </div>
+      <div class="term-card green">
+        <div class="term-tag">Pipeline</div>
+        <div class="term-name">ETL vs ELT</div>
+        <p><strong>ETL (Extract → Transform → Load)</strong>: transform data before loading into the DW. Used when transformations are expensive or data must be cleaned first.<br><br>
+        <strong>ELT (Extract → Load → Transform)</strong>: load raw data into the DW first, then transform inside it using SQL (dbt). Modern DWs are powerful enough that in-warehouse transformation is often faster and simpler.</p>
+      </div>
+      <div class="term-card teal">
+        <div class="term-tag">Modelling</div>
+        <div class="term-name">dbt (Data Build Tool)</div>
+        <p>The modern standard for in-warehouse data transformation. Write SQL SELECT statements; dbt compiles them into CREATE TABLE / CREATE VIEW statements, tracks lineage, runs tests, and generates documentation automatically. Treats SQL transformations like software (version-controlled, tested).</p>
+      </div>
+      <div class="term-card yellow">
+        <div class="term-tag">Separation</div>
+        <div class="term-name">Storage–Compute Separation</div>
+        <p>Cloud-native DWs (Snowflake, BigQuery) store data in object storage (S3/GCS) independently of compute. You can pause compute to save cost, scale compute up for a big query, then scale down — without touching the data. This is the key reason cloud DWs displaced on-premise systems.</p>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         SECTION 5 · DW VENDORS
+    ══════════════════════════════════════════ -->
+    <div class="section-title" id="dw-vendors">
+      <span class="icon">☁️</span> Data Warehouse Vendors
+    </div>
+
+    <p style="font-size:.93rem;color:#444;margin-bottom:1rem">
+      There are several mature cloud data warehouse offerings. The right choice depends on your cloud provider, existing ecosystem, team skills, and cost model.
+    </p>
+
+    <div class="diagram-container">
+      <h3>🔍 Vendor Deep-Dive <span class="diag-badge">INTERACTIVE</span></h3>
+      <div class="vendor-tabs">
+        <button class="vtab active" onclick="showVendor(this,'redshift')">Amazon Redshift</button>
+        <button class="vtab" onclick="showVendor(this,'bigquery')">Google BigQuery</button>
+        <button class="vtab" onclick="showVendor(this,'synapse')">Azure Synapse</button>
+        <button class="vtab" onclick="showVendor(this,'snowflake')">Snowflake</button>
+        <button class="vtab" onclick="showVendor(this,'selfhosted')">Self-Hosted</button>
+      </div>
+
+      <div id="vendor-redshift" class="vendor-panel active">
+        <div class="vendor-grid">
+          <div class="vcard"><div class="tag">Architecture</div><strong>Shared-Nothing MPP</strong><p>Data is distributed across compute nodes split into slices. Each node owns its data — no shared disk. Leader node coordinates and plans queries; compute nodes execute them in parallel.</p></div>
+          <div class="vcard"><div class="tag">Cloud</div><strong>AWS Only</strong><p>Deep AWS ecosystem integration: S3 (Redshift Spectrum for external queries), Glue (ETL), QuickSight (BI), SageMaker (ML). Best choice if you are already in AWS.</p></div>
+          <div class="vcard"><div class="tag">Strengths</div><strong>Performance on structured data</strong><p>Excellent performance on relational data with distribution keys. Industry-standard JDBC/ODBC drivers. Mature ETL, BI, and analytics tool integration.</p></div>
+          <div class="vcard"><div class="tag">Limitations</div><strong>Semi-structured data is slow</strong><p>JSON/semi-structured data performance is significantly lower than structured. Requires careful distribution key selection — a poor key choice causes data skew and slow queries.</p></div>
+          <div class="vcard"><div class="tag">Pricing</div><strong>On-demand + reserved instances</strong><p>Can provision fixed cluster size or use Redshift Serverless. Managed storage pricing. Generally more expensive than BigQuery for sporadic workloads, cheaper for sustained 24/7 usage.</p></div>
+          <div class="vcard"><div class="tag">Getting Started</div><strong>Moderate setup effort</strong><p>Requires knowing PostgreSQL or similar RDBMS. Cluster creation, VPC networking, and IAM permissions are needed. Good for teams with existing AWS / SQL expertise.</p></div>
+        </div>
+      </div>
+
+      <div id="vendor-bigquery" class="vendor-panel">
+        <div class="vendor-grid">
+          <div class="vcard"><div class="tag">Architecture</div><strong>Serverless, Shared-Nothing MPP</strong><p>No clusters to manage. BigQuery automatically scales compute to the query. Storage (Capacitor columnar format) and compute (Dremel engine) are fully separated and independently managed by Google.</p></div>
+          <div class="vcard"><div class="tag">Cloud</div><strong>Google Cloud</strong><p>Native integration with Google Workspace (Sheets, Data Studio/Looker), Dataflow, Pub/Sub, Vertex AI. External queries against GCS via BigLake.</p></div>
+          <div class="vcard"><div class="tag">Strengths</div><strong>Zero ops, free tier, auto-scales</strong><p>Free: first 10 GB storage + 1 TB queries/month. Fully managed — no capacity planning. Slots (compute units) are automatically allocated. Supports partitioning and clustering for query cost control.</p></div>
+          <div class="vcard"><div class="tag">Performance</div><strong>Good but not top-tier</strong><p>Fivetran benchmark: avg 11.18 seconds for 99 TPC-DS queries. Redshift and Snowflake showed 8.24 and 8.21 seconds respectively. For most workloads the difference is irrelevant vs the operational simplicity.</p></div>
+          <div class="vcard"><div class="tag">Pricing</div><strong>Flat-rate or on-demand</strong><p>On-demand: pay per TB scanned. Flat-rate: buy compute slots. <code>SELECT *</code> from a 10 TB table is expensive — always SELECT only needed columns and use LIMIT.</p></div>
+          <div class="vcard"><div class="tag">Getting Started</div><strong>Easiest to start</strong><p>Open browser → Google Cloud Console → create dataset → upload CSV → run SQL. No server, no connection strings. Recommended for beginners and teams without a cloud preference.</p></div>
+        </div>
+      </div>
+
+      <div id="vendor-synapse" class="vendor-panel">
+        <div class="vendor-grid">
+          <div class="vcard"><div class="tag">Architecture</div><strong>Shared-Disk MPP</strong><p>Control node receives T-SQL queries, prepares query plans, and distributes operations to compute nodes. Azure-managed shared storage. Supports both provisioned and serverless pools.</p></div>
+          <div class="vcard"><div class="tag">Cloud</div><strong>Microsoft Azure</strong><p>Unified workspace integrating data warehousing, big data analytics (Spark), and data integration (Pipelines). Deep Microsoft ecosystem: Power BI, Azure ML, Azure Data Factory.</p></div>
+          <div class="vcard"><div class="tag">Strengths</div><strong>Best benchmark performance</strong><p>GigaOm benchmark: 2,996 seconds total for 103 queries — the lowest (best) of all vendors tested. Built on SQL Server's proven engine for enterprise workloads. Supports 100+ parallel queries.</p></div>
+          <div class="vcard"><div class="tag">Pricing</div><strong>Compute charge + storage</strong><p>Provisioned: pay for DWU (Data Warehouse Units). Serverless: pay per TB scanned. Flexible pause/resume to avoid paying for idle clusters.</p></div>
+          <div class="vcard"><div class="tag">Getting Started</div><strong>Requires Azure + SQL background</strong><p>T-SQL syntax. Good for organisations already on Microsoft stack (SQL Server, Azure, Power BI). Steeper initial setup than BigQuery but powerful once configured.</p></div>
+        </div>
+      </div>
+
+      <div id="vendor-snowflake" class="vendor-panel">
+        <div class="vendor-grid">
+          <div class="vcard"><div class="tag">Architecture</div><strong>Hybrid MPP (multi-cloud)</strong><p>Three separate layers: Cloud Services (query optimisation, security, metadata), Query Processing (virtual warehouses — independent MPP clusters), Database Storage (compressed columnar in S3/GCS/Azure Blob). Each layer scales independently.</p></div>
+          <div class="vcard"><div class="tag">Cloud</div><strong>AWS + GCP + Azure</strong><p>The only major DW that runs on all three clouds. Same codebase everywhere. Global data replication across clouds without re-coding. Ideal for multi-cloud or cloud-agnostic organisations.</p></div>
+          <div class="vcard"><div class="tag">Strengths</div><strong>Concurrent workload isolation</strong><p>Spin up multiple Virtual Warehouses — each is an independent compute cluster. Analytics and ETL pipelines run on separate clusters without competing for resources. Zero performance impact between workloads.</p></div>
+          <div class="vcard"><div class="tag">Performance</div><strong>Top-tier</strong><p>8.21 seconds average for TPC-DS benchmark — on par with Redshift. Processes 6–60 million rows in 2–10 seconds. Scales from X-Small to 6X-Large virtual warehouses.</p></div>
+          <div class="vcard"><div class="tag">Pricing</div><strong>Credits per second of compute</strong><p>Pay for credits consumed by virtual warehouses (per second). Storage priced per TB. Auto-suspend warehouses when idle — set a timeout of 1–2 minutes to avoid waste.</p></div>
+          <div class="vcard"><div class="tag">Getting Started</div><strong>Intuitive but requires DW knowledge</strong><p>Requires solid SQL and DW architecture knowledge. Free 30-day trial with $400 credits. Excellent documentation. Best choice for teams that need portability or multi-cloud.</p></div>
+        </div>
+      </div>
+
+      <div id="vendor-selfhosted" class="vendor-panel">
+        <div class="vendor-grid">
+          <div class="vcard"><div class="tag">ClickHouse</div><strong>Fastest self-hosted columnar DB</strong><p>Open-source, written in C++. Designed for real-time OLAP — can ingest millions of rows/second and query billions in under a second. Used by Cloudflare, eBay, Uber. Best performance for event analytics workloads.</p></div>
+          <div class="vcard"><div class="tag">Apache Hive</div><strong>SQL over Hadoop/HDFS</strong><p>Translate SQL (HiveQL) into MapReduce / Tez jobs running on HDFS. The original big data SQL engine. High latency (minutes per query) but handles petabyte-scale unstructured data. Now largely superseded by Spark SQL and Trino.</p></div>
+          <div class="vcard"><div class="tag">Trino / Presto</div><strong>Federated query engine</strong><p>Query data wherever it lives — S3, HDFS, PostgreSQL, Cassandra, Kafka — without moving it. No storage layer of its own. Used for ad-hoc exploration across multiple systems. The backbone of many data lakehouse architectures.</p></div>
+          <div class="vcard"><div class="tag">DuckDB</div><strong>Embedded analytical DB</strong><p>Runs in-process (like SQLite but for analytics). No server needed — pip install duckdb. Can query Parquet files, CSVs, and Arrow objects directly. Perfect for local analytics, data engineering pipelines, and teaching OLAP concepts. Used in this lecture's hands-on lab.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         SECTION 6 · VENDOR COMPARISON TABLE
+    ══════════════════════════════════════════ -->
+    <div class="section-title" id="vendor-comparison">
+      <span class="icon">📊</span> Cloud DW Vendor Comparison
+    </div>
+
+    <div class="compare-wrapper">
+      <table class="compare">
+        <thead>
+          <tr><th>Feature</th><th>Snowflake</th><th>Amazon Redshift</th><th>Google BigQuery</th><th>Azure Synapse</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Architecture</strong></td><td>Hybrid MPP (shared-disk + shared-nothing)</td><td>Shared-nothing MPP</td><td>Shared-nothing MPP (serverless)</td><td>Shared-disk MPP</td></tr>
+          <tr><td><strong>Server management</strong></td><td class="win">More serverless</td><td>More self-managed</td><td class="win">Fully serverless</td><td>More self-managed</td></tr>
+          <tr><td><strong>Deployment</strong></td><td class="win">AWS + GCP + Azure</td><td>AWS only</td><td>GCP only</td><td>Azure only</td></tr>
+          <tr><td><strong>Performance</strong></td><td class="win">High</td><td class="win">Good</td><td class="win">Good</td><td class="win">High (best benchmark)</td></tr>
+          <tr><td><strong>Integrations</strong></td><td>BI, data integration, analytics tools</td><td>AWS ecosystem, BI tools</td><td>Google Workspace, AI tools</td><td>Microsoft / Azure ecosystem</td></tr>
+          <tr><td><strong>Pricing model</strong></td><td>On-demand / pre-purchase credits</td><td>On-demand / reserved</td><td class="win">Flat-rate / on-demand (free tier)</td><td>Compute + storage</td></tr>
+          <tr><td><strong>Getting started</strong></td><td>Requires SQL + DW knowledge</td><td>Requires SQL + AWS</td><td class="win">Easiest — browser-based</td><td>Requires Azure + T-SQL</td></tr>
+          <tr><td><strong>Best for</strong></td><td>Multi-cloud, concurrent workloads</td><td>AWS-native large datasets</td><td>Beginners, serverless analytics</td><td>Microsoft shops, top performance</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout tip">
+      <strong>Recommendation for getting started:</strong>
+      <p>If you're just getting started and don't have a strong cloud preference, use <strong>Google BigQuery</strong>: free for the first 10 GB storage and 1 TB of queries/month, fully managed (no servers), auto-scales, and can be used directly from the browser with no setup.</p>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         SECTION 7 · DATA LAKE
+    ══════════════════════════════════════════ -->
+    <div class="section-title" id="data-lake">
+      <span class="icon">🌊</span> Data Lakes
+    </div>
+
+    <p style="font-size:.93rem;color:#444;margin-bottom:1rem">
+      A <strong>Data Lake</strong> is a centralised repository that stores data in its <em>natural/raw format</em> — structured, semi-structured, and unstructured — until it is needed. Unlike a data warehouse which enforces a schema when you write data, a data lake enforces schema only when you read it (<em>schema-on-read</em>).
+    </p>
+
+    <div class="term-grid">
+      <div class="term-card blue">
+        <div class="term-tag">Characteristic</div>
+        <div class="term-name">Schema-on-Read</div>
+        <p>Data is stored as-is (JSON logs, CSV exports, Parquet files, images, PDFs). The schema is applied at query time — different consumers can interpret the same raw data differently. Less upfront effort, more effort at retrieval time.</p>
+      </div>
+      <div class="term-card">
+        <div class="term-tag">Characteristic</div>
+        <div class="term-name">Any Data Type</div>
+        <p>Machine-generated event logs, human-generated spreadsheets, traditional transactional data, sensor streams, images, audio. Everything can land in the lake without transformation.</p>
+      </div>
+      <div class="term-card green">
+        <div class="term-tag">Characteristic</div>
+        <div class="term-name">Low Cost at Scale</div>
+        <p>Cloud object storage (S3, GCS, Azure Blob) costs ~$0.023/GB/month vs ~$0.10–$0.25/GB in a managed DW. For long-term retention of petabytes, the cost difference is dramatic.</p>
+      </div>
+      <div class="term-card yellow">
+        <div class="term-tag">Risk</div>
+        <div class="term-name">The "Data Swamp" Problem</div>
+        <p>Without governance — a data catalog, metadata standards, quality checks, and access controls — a data lake becomes a data swamp: data lands but no one can find or trust it. A lake without governance is worse than no lake.</p>
+      </div>
+    </div>
+
+    <div class="compare-wrapper" style="margin-top:1rem">
+      <table class="compare">
+        <thead><tr><th></th><th>Schema-on-Read (Data Lake)</th><th>Schema-on-Write (Data Warehouse)</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Data acquisition</strong></td><td class="win">Less effort — dump raw files</td><td class="lose">More effort — must conform to schema first</td></tr>
+          <tr><td><strong>Data retrieval</strong></td><td class="lose">More effort — must interpret raw data</td><td class="win">Less effort — data is clean, ready to query</td></tr>
+          <tr><td><strong>Data quality</strong></td><td class="lose">Raw, may have errors/duplicates</td><td class="win">Curated, validated on ingestion</td></tr>
+          <tr><td><strong>Flexibility</strong></td><td class="win">Can add new data types without schema migration</td><td class="lose">Schema changes require migration planning</td></tr>
+          <tr><td><strong>Query tool</strong></td><td>Spark, Presto/Trino, Athena (slower)</td><td>SQL — fast, familiar to business users</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         SECTION 8 · DW vs LAKE vs LAKEHOUSE
+    ══════════════════════════════════════════ -->
+    <div class="section-title" id="dw-lake-lakehouse">
+      <span class="icon">🧩</span> Data Warehouse vs Data Lake vs Data Lakehouse
+    </div>
+
+    <p style="font-size:.93rem;color:#444;margin-bottom:1rem">
+      The industry has converged on a third paradigm — the <strong>Data Lakehouse</strong> — that combines the low-cost, flexible storage of a data lake with the ACID transactions, schema enforcement, and performance of a data warehouse. It eliminates the need to maintain two separate systems.
+    </p>
+
+    <div class="lake-compare">
+      <div class="lc-card dw">
+        <div class="lc-label">Classic Pattern</div>
+        <h3>🏭 Data Warehouse</h3>
+        <ul>
+          <li>Structured, processed data only</li>
+          <li>Schema-on-write (strict)</li>
+          <li>Optimised for SQL analytics (OLAP)</li>
+          <li>High performance, low latency</li>
+          <li>Expensive managed storage</li>
+          <li>Closed formats (proprietary)</li>
+          <li>Poor support for ML workloads (no raw data)</li>
+          <li><strong>Examples:</strong> Redshift, BigQuery, Synapse, Snowflake</li>
+        </ul>
+      </div>
+      <div class="lc-card dl">
+        <div class="lc-label">Classic Pattern</div>
+        <h3>🌊 Data Lake</h3>
+        <ul>
+          <li>All data types (structured, unstructured)</li>
+          <li>Schema-on-read (flexible)</li>
+          <li>Optimised for ML / data science</li>
+          <li>Low cost (object storage)</li>
+          <li>No ACID transactions by default</li>
+          <li>Open formats (Parquet, ORC, JSON)</li>
+          <li>Poor BI tooling — requires Spark / Presto</li>
+          <li><strong>Examples:</strong> S3 + Glue, Azure Data Lake, GCS</li>
+        </ul>
+      </div>
+      <div class="lc-card lh">
+        <div class="lc-label">Modern Pattern</div>
+        <h3>🏔️ Data Lakehouse</h3>
+        <ul>
+          <li>All data types on open formats</li>
+          <li>ACID transactions on object storage</li>
+          <li>Direct SQL + ML on same data</li>
+          <li>Low cost (object storage)</li>
+          <li>Schema enforcement + evolution</li>
+          <li>Time travel (query historical snapshots)</li>
+          <li>One system for BI and data science</li>
+          <li><strong>Examples:</strong> Databricks (Delta Lake), Apache Iceberg, Apache Hudi</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout info">
+      <strong>How the Lakehouse works technically:</strong>
+      <p>The core innovation is a <strong>metadata layer</strong> (Delta Lake, Iceberg, Hudi) added on top of object storage (S3/GCS). This layer provides: ACID transactions (optimistic concurrency control), a transaction log (like a WAL) that enables time travel and rollback, schema enforcement and evolution, and an open file format (Parquet) that any compute engine can read. Databricks, Spark, Trino, BigQuery, and Snowflake all support querying Iceberg tables — no vendor lock-in on storage.</p>
+    </div>
+
+    <h2 class="sub-title">When to Choose Which</h2>
+    <div class="compare-wrapper">
+      <table class="compare">
+        <thead><tr><th>Scenario</th><th>Best Choice</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>Small startup, single OLTP DB, simple BI reports</td><td class="win">Direct DB query or BigQuery</td><td>No separate infrastructure needed</td></tr>
+          <tr><td>Multiple data sources, SQL analytics team, structured data</td><td class="win">Data Warehouse</td><td>Fast, clean, governed data for BI</td></tr>
+          <tr><td>Machine learning, unstructured data, cheap long-term retention</td><td class="win">Data Lake</td><td>Flexible, low cost, schema-on-read</td></tr>
+          <tr><td>Both BI and ML teams, need ACID + flexibility, avoid two systems</td><td class="win">Lakehouse (Iceberg/Delta)</td><td>Best of both worlds, open formats</td></tr>
+          <tr><td>Real-time analytics on event streams (&lt;1s latency)</td><td class="win">ClickHouse or Apache Druid</td><td>Specialised real-time OLAP engines</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         SECTION 9 · DATA STORAGE TYPES
+    ══════════════════════════════════════════ -->
+    <div class="section-title" id="data-storage">
+      <span class="icon">🗂️</span> Data Storage Types Compared
+    </div>
+
+    <p style="font-size:.93rem;color:#444;margin-bottom:1rem">
+      In a modern data platform, data flows through multiple storage systems, each with a specific role. Understanding where each type fits prevents the common mistake of using the wrong tool for the wrong job.
+    </p>
+
+    <div class="compare-wrapper">
+      <table class="compare">
+        <thead><tr><th>Characteristic</th><th>Relational DB</th><th>Data Warehouse</th><th>Data Lake</th><th>Data Mart</th><th>Operational Data Store</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>Data types</strong></td>
+            <td>Structured, numerical, text, dates — relational model</td>
+            <td>Relational data from transactional systems and applications</td>
+            <td>Structured + unstructured from sensors, websites, mobile apps</td>
+            <td>Relational subset for specific applications</td>
+            <td>Transactional data from multiple sources</td>
+          </tr>
+          <tr>
+            <td><strong>Purpose</strong></td>
+            <td>Transaction processing (OLTP)</td>
+            <td>BI, batch reporting, visualisation</td>
+            <td>Big data analytics, ML, data discovery</td>
+            <td>Analytics for a specific user community</td>
+            <td>Ingest, integrate, prep for operational or analytics use</td>
+          </tr>
+          <tr>
+            <td><strong>Data capture</strong></td>
+            <td>Single source — one transactional system</td>
+            <td>Multiple relational sources via ETL</td>
+            <td>Multiple sources in various formats</td>
+            <td>Typically from a DW (or operational systems)</td>
+            <td>Multiple enterprise applications</td>
+          </tr>
+          <tr>
+            <td><strong>Data normalisation</strong></td>
+            <td>Normalised (3NF), static schema</td>
+            <td>Denormalised; schema-on-write</td>
+            <td>Denormalised; schema-on-read</td>
+            <td>Normalised or denormalised</td>
+            <td>Denormalised</td>
+          </tr>
+          <tr>
+            <td><strong>Data quality</strong></td>
+            <td class="win">Organised and consistent</td>
+            <td class="win">Curated, centralised, BI-ready</td>
+            <td class="dim">Raw — may or may not be curated</td>
+            <td class="win">Highly curated subset</td>
+            <td class="dim">Cleansed but may not be fully consistent</td>
+          </tr>
+          <tr>
+            <td><strong>Examples</strong></td>
+            <td>PostgreSQL, MySQL, Oracle</td>
+            <td>Redshift, BigQuery, Snowflake</td>
+            <td>S3 + Glue, Azure Data Lake</td>
+            <td>Department-specific Redshift schemas</td>
+            <td>Azure Data Factory staging area</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout tip">
+      <strong>Data Mart vs Data Warehouse:</strong>
+      <p>A <strong>Data Mart</strong> is a focused subset of a Data Warehouse for a specific business unit (e.g., a Marketing Data Mart with only campaign, attribution, and customer acquisition data). It is simpler and faster for department analysts than querying the full enterprise DW. Data Marts are often created by applying additional transformations to data already in the DW.</p>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         HANDS-ON LAB
+    ══════════════════════════════════════════ -->
+    <div class="section-title" id="lab">
+      <span class="icon">🔬</span> Hands-On Lab — OLAP Analytics with DuckDB
+    </div>
+
+    <p style="font-size:.93rem;color:#444;margin-bottom:1rem">
+      We use <strong>DuckDB</strong> — an embedded analytical database that runs entirely on your laptop with no server setup. It supports columnar storage, MPP-style query execution, and reads Parquet/CSV files directly. It is the fastest way to experience OLAP workloads locally.
+    </p>
+
+    <div class="callout info">
+      <strong>What we'll build:</strong> A simplified e-commerce analytics schema (orders, customers, products, campaigns) and run OLAP-style queries that would destroy a production OLTP database — GROUP BY across millions of rows, window functions, and multi-table aggregations.
+    </div>
+
+    <div class="phase-card" style="border-left:4px solid var(--srh-orange)">
+      <div class="phase-header">
+        <div class="phase-num blue">0</div>
+        <div>
+          <div class="phase-title">One-Time Setup — Python Environment</div>
+          <div class="phase-subtitle">Run once per VM · ~2 minutes · no server needed</div>
+        </div>
+      </div>
+      <p style="font-size:.88rem;color:#444;margin-bottom:.8rem">The setup script creates a Python virtual environment in <code>~/dw-lab/</code>, installs <strong>DuckDB</strong> (embedded analytical database — no server process), and writes all five lab scripts as ready-to-run Python files.</p>
+      <div class="code-block">
+        <div class="cb-label">YOUR TERMINAL — One-time setup</div>
+<span class="cm"># The script is in the lab materials folder. Run it once:</span>
+bash data_warehouse_setup.sh
+
+<span class="cm"># The script installs:</span>
+<span class="cm">#   python3-venv, pip  (system packages)</span>
+<span class="cm">#   duckdb             (Python library — runs in-process, no port needed)</span>
+<span class="cm"># Creates: ~/dw-lab/  with venv/ and all Python scripts</span>
+      </div>
+      <div class="callout info" style="margin-top:.8rem">
+        <strong>🖥️ Where to execute all lab scripts:</strong> Open a terminal, then run any script via the helper:
+        <div class="code-block" style="margin-top:.5rem">
+          <div class="cb-label">YOUR TERMINAL — running scripts</div>
+cd ~/dw-lab
+
+bash lab.sh check_setup.py     <span class="cm"># verify the environment</span>
+bash lab.sh create_schema.py   <span class="cm"># create star schema tables</span>
+bash lab.sh load_data.py       <span class="cm"># load 100,000 synthetic orders</span>
+bash lab.sh olap_queries.py    <span class="cm"># run the 4 OLAP analytics queries</span>
+bash lab.sh dw_lab.py          <span class="cm"># full pipeline — all steps in one go</span>
+        </div>
+        Each script activates the venv automatically and prints formatted output. No SQL prompt needed — the SQL runs inside the Python scripts.
+      </div>
+      <div class="term-grid" style="margin-top:.8rem">
+        <div class="term-card green">
+          <div class="term-tag">No server</div>
+          <div class="term-name">DuckDB is embedded</div>
+          <p style="font-size:.82rem">Unlike PostgreSQL or MySQL, DuckDB runs <em>inside</em> the Python process. No <code>docker run</code>, no port, no connection string — just <code>duckdb.connect('lab.duckdb')</code>.</p>
+        </div>
+        <div class="term-card blue">
+          <div class="term-tag">Persistent</div>
+          <div class="term-name">lab.duckdb file</div>
+          <p style="font-size:.82rem">All scripts share <code>~/dw-lab/lab.duckdb</code>. Create the schema → load data → run queries across separate script runs. Data persists between sessions.</p>
+        </div>
+        <div class="term-card">
+          <div class="term-tag">Time</div>
+          <div class="term-name">Estimated Duration</div>
+          <p style="font-size:.82rem">Part 1 (Schema + Load): ~15 min · Part 2 (OLAP Queries): ~20 min · Full pipeline: <code>bash lab.sh dw_lab.py</code> (~5 min automated)</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="phase-divider" id="lab-duckdb">Part 1 — Build the Analytics Schema</div>
+
+    <div class="phase-card">
+      <div class="phase-header">
+        <div class="phase-num blue">1</div>
+        <div>
+          <div class="phase-title">Create the Star Schema</div>
+          <div class="phase-subtitle">Run: <code>bash lab.sh create_schema.py</code> — creates all tables automatically</div>
+        </div>
+      </div>
+      <p style="font-size:.88rem;color:#444;margin-bottom:.8rem">We'll build a simplified star schema: one <strong>fact table</strong> (orders) surrounded by <strong>dimension tables</strong> (customers, products, time, campaigns). This mirrors a real DW design. The script uses <code>CREATE TABLE IF NOT EXISTS</code> so it's safe to re-run.</p>
+      <div class="callout tip" style="margin-bottom:.8rem">
+        <strong>Run it:</strong> <code>cd ~/dw-lab &amp;&amp; bash lab.sh create_schema.py</code> — the script prints each table created with its row count. The SQL below shows the schema structure.
+      </div>
+      <div class="code-block">
+        <div class="cb-label">create_schema.py — SQL executed via duckdb.connect('lab.duckdb')</div>
+<span class="cm">-- Dimension: Customers</span>
+<span class="kw">CREATE TABLE</span> dim_customer (
+    customer_id   <span class="cls">INTEGER</span> <span class="kw">PRIMARY KEY</span>,
+    name          <span class="cls">VARCHAR</span>,
+    country       <span class="cls">VARCHAR</span>,
+    age_group     <span class="cls">VARCHAR</span>,   <span class="cm">-- '18-25', '26-35', '36-50', '51+'</span>
+    channel       <span class="cls">VARCHAR</span>    <span class="cm">-- acquisition channel: 'organic','paid_search','social'</span>
+);
+
+<span class="cm">-- Dimension: Products</span>
+<span class="kw">CREATE TABLE</span> dim_product (
+    product_id    <span class="cls">INTEGER</span> <span class="kw">PRIMARY KEY</span>,
+    name          <span class="cls">VARCHAR</span>,
+    category      <span class="cls">VARCHAR</span>,   <span class="cm">-- 'Shoes','Dresses','Sportswear','Accessories'</span>
+    brand         <span class="cls">VARCHAR</span>,
+    price_eur     <span class="cls">DECIMAL(10,2)</span>
+);
+
+<span class="cm">-- Dimension: Time (pre-generated date hierarchy)</span>
+<span class="kw">CREATE TABLE</span> dim_date (
+    date_id       <span class="cls">INTEGER</span> <span class="kw">PRIMARY KEY</span>,   <span class="cm">-- YYYYMMDD format</span>
+    full_date     <span class="cls">DATE</span>,
+    year          <span class="cls">INTEGER</span>,
+    quarter       <span class="cls">INTEGER</span>,
+    month         <span class="cls">INTEGER</span>,
+    month_name    <span class="cls">VARCHAR</span>,
+    day_of_week   <span class="cls">VARCHAR</span>
+);
+
+<span class="cm">-- Dimension: Campaigns</span>
+<span class="kw">CREATE TABLE</span> dim_campaign (
+    campaign_id   <span class="cls">INTEGER</span> <span class="kw">PRIMARY KEY</span>,
+    name          <span class="cls">VARCHAR</span>,
+    channel       <span class="cls">VARCHAR</span>,
+    budget_eur    <span class="cls">DECIMAL(10,2)</span>
+);
+
+<span class="cm">-- Fact table: Orders (the centre of the star)</span>
+<span class="kw">CREATE TABLE</span> fact_orders (
+    order_id      <span class="cls">INTEGER</span> <span class="kw">PRIMARY KEY</span>,
+    customer_id   <span class="cls">INTEGER</span> <span class="kw">REFERENCES</span> dim_customer,
+    product_id    <span class="cls">INTEGER</span> <span class="kw">REFERENCES</span> dim_product,
+    date_id       <span class="cls">INTEGER</span> <span class="kw">REFERENCES</span> dim_date,
+    campaign_id   <span class="cls">INTEGER</span>,
+    quantity      <span class="cls">INTEGER</span>,
+    unit_price    <span class="cls">DECIMAL(10,2)</span>,
+    revenue_eur   <span class="cls">DECIMAL(10,2)</span>,
+    is_returned   <span class="cls">BOOLEAN</span>
+);
+      </div>
+      <div class="expected-box">
+        <div class="eb-label">Expected Result</div>
+        DuckDB responds with no output (silent success) for each CREATE TABLE. If you see an error, check for a typo in the column types.
+      </div>
+    </div>
+
+    <div class="phase-card">
+      <div class="phase-header">
+        <div class="phase-num blue">2</div>
+        <div>
+          <div class="phase-title">Populate with Realistic Sample Data</div>
+          <div class="phase-subtitle">Run: <code>bash lab.sh load_data.py</code> — generates 100,000 synthetic orders</div>
+        </div>
+      </div>
+      <div class="callout tip" style="margin-bottom:.8rem">
+        <strong>Run it:</strong> <code>cd ~/dw-lab &amp;&amp; bash lab.sh load_data.py</code> — the script uses DuckDB's built-in <code>range()</code> and <code>generate_series()</code> SQL functions. The SQL below shows the insertion logic.
+      </div>
+      <div class="code-block">
+        <div class="cb-label">load_data.py — SQL executed via duckdb.connect('lab.duckdb')</div>
+<span class="cm">-- Insert customers (100 rows)</span>
+<span class="kw">INSERT INTO</span> dim_customer
+<span class="kw">SELECT</span>
+    i,
+    <span class="str">'Customer_'</span> || i,
+    [<span class="str">'DE'</span>,<span class="str">'AT'</span>,<span class="str">'CH'</span>,<span class="str">'FR'</span>,<span class="str">'NL'</span>][1 + (i % <span class="num">5</span>)],
+    [<span class="str">'18-25'</span>,<span class="str">'26-35'</span>,<span class="str">'36-50'</span>,<span class="str">'51+'</span>][1 + (i % <span class="num">4</span>)],
+    [<span class="str">'organic'</span>,<span class="str">'paid_search'</span>,<span class="str">'social'</span>][1 + (i % <span class="num">3</span>)]
+<span class="kw">FROM</span> <span class="fn">range</span>(<span class="num">1</span>, <span class="num">101</span>) t(i);
+
+<span class="cm">-- Insert products (20 rows)</span>
+<span class="kw">INSERT INTO</span> dim_product
+<span class="kw">SELECT</span>
+    i,
+    <span class="str">'Product_'</span> || i,
+    [<span class="str">'Shoes'</span>,<span class="str">'Dresses'</span>,<span class="str">'Sportswear'</span>,<span class="str">'Accessories'</span>][1 + (i % <span class="num">4</span>)],
+    [<span class="str">'Nike'</span>,<span class="str">'Adidas'</span>,<span class="str">'Zalando'</span>,<span class="str">'H&M'</span>,<span class="str">'Zara'</span>][1 + (i % <span class="num">5</span>)],
+    <span class="fn">round</span>(<span class="num">20</span> + (i * <span class="num">3.7</span>), <span class="num">2</span>)
+<span class="kw">FROM</span> <span class="fn">range</span>(<span class="num">1</span>, <span class="num">21</span>) t(i);
+
+<span class="cm">-- Insert dates for 2023 (365 rows)</span>
+<span class="kw">INSERT INTO</span> dim_date
+<span class="kw">SELECT</span>
+    <span class="fn">cast</span>(<span class="fn">strftime</span>(d, <span class="str">'%Y%m%d'</span>) <span class="kw">AS</span> <span class="cls">INTEGER</span>),
+    d,
+    <span class="fn">year</span>(d),
+    <span class="fn">quarter</span>(d),
+    <span class="fn">month</span>(d),
+    <span class="fn">monthname</span>(d),
+    <span class="fn">dayname</span>(d)
+<span class="kw">FROM</span> (<span class="kw">SELECT</span> <span class="fn">unnest</span>(<span class="fn">generate_series</span>(
+    <span class="cls">DATE</span> <span class="str">'2023-01-01'</span>,
+    <span class="cls">DATE</span> <span class="str">'2023-12-31'</span>,
+    <span class="cls">INTERVAL</span> <span class="str">'1 day'</span>
+)) d);
+
+<span class="cm">-- Insert 100,000 fact rows (orders)</span>
+<span class="kw">INSERT INTO</span> fact_orders
+<span class="kw">SELECT</span>
+    i <span class="kw">AS</span> order_id,
+    <span class="num">1</span> + (i % <span class="num">100</span>)         <span class="kw">AS</span> customer_id,
+    <span class="num">1</span> + (i % <span class="num">20</span>)          <span class="kw">AS</span> product_id,
+    <span class="fn">cast</span>(<span class="fn">strftime</span>(
+        <span class="cls">DATE</span> <span class="str">'2023-01-01'</span> + <span class="fn">interval</span>((i % <span class="num">365</span>) || <span class="str">' days'</span>),
+        <span class="str">'%Y%m%d'</span>) <span class="kw">AS</span> <span class="cls">INTEGER</span>)   <span class="kw">AS</span> date_id,
+    <span class="num">1</span> + (i % <span class="num">5</span>)           <span class="kw">AS</span> campaign_id,
+    <span class="num">1</span> + (i % <span class="num">3</span>)           <span class="kw">AS</span> quantity,
+    p.price_eur,
+    <span class="fn">round</span>(p.price_eur * (<span class="num">1</span> + (i % <span class="num">3</span>)), <span class="num">2</span>) <span class="kw">AS</span> revenue_eur,
+    (i % <span class="num">7</span> = <span class="num">0</span>)          <span class="kw">AS</span> is_returned   <span class="cm">-- ~14% return rate</span>
+<span class="kw">FROM</span> <span class="fn">range</span>(<span class="num">1</span>, <span class="num">100001</span>) t(i)
+<span class="kw">JOIN</span> dim_product p <span class="kw">ON</span> p.product_id = <span class="num">1</span> + (i % <span class="num">20</span>);
+      </div>
+      <div class="expected-box">
+        <div class="eb-label">Expected Result</div>
+        DuckDB inserts silently. Verify: <code>SELECT count(*) FROM fact_orders;</code> → should return 100,000.
+      </div>
+    </div>
+
+    <div class="phase-divider green" id="lab-olap">Part 2 — OLAP Queries</div>
+
+    <div class="phase-card">
+      <div class="phase-header">
+        <div class="phase-num green">3</div>
+        <div>
+          <div class="phase-title">Run OLAP Analytics Queries</div>
+          <div class="phase-subtitle">Run: <code>bash lab.sh olap_queries.py</code> — prints results for all 4 queries</div>
+        </div>
+      </div>
+      <div class="callout tip" style="margin-bottom:.8rem">
+        <strong>Run it:</strong> <code>cd ~/dw-lab &amp;&amp; bash lab.sh olap_queries.py</code> — the script prints formatted result tables. Each query runs in milliseconds; the SQL blocks below show the query logic for study.
+      </div>
+      <div class="code-block">
+        <div class="cb-label">olap_queries.py — Query 1: Revenue by country and quarter (classic OLAP)</div>
+<span class="kw">SELECT</span>
+    c.country,
+    d.quarter,
+    <span class="fn">round</span>(<span class="fn">sum</span>(o.revenue_eur), <span class="num">2</span>)   <span class="kw">AS</span> total_revenue,
+    <span class="fn">count</span>(o.order_id)             <span class="kw">AS</span> num_orders,
+    <span class="fn">round</span>(<span class="fn">avg</span>(o.revenue_eur), <span class="num">2</span>)  <span class="kw">AS</span> avg_order_value
+<span class="kw">FROM</span> fact_orders o
+<span class="kw">JOIN</span> dim_customer c <span class="kw">ON</span> c.customer_id = o.customer_id
+<span class="kw">JOIN</span> dim_date     d <span class="kw">ON</span> d.date_id = o.date_id
+<span class="kw">GROUP BY</span> c.country, d.quarter
+<span class="kw">ORDER BY</span> c.country, d.quarter;
+      </div>
+      <div class="code-block">
+        <div class="cb-label">olap_queries.py — Query 2: Return rate by product category and age group</div>
+<span class="kw">SELECT</span>
+    p.category,
+    c.age_group,
+    <span class="fn">count</span>(*) <span class="kw">AS</span> total_orders,
+    <span class="fn">sum</span>(<span class="kw">CASE WHEN</span> o.is_returned <span class="kw">THEN</span> <span class="num">1</span> <span class="kw">ELSE</span> <span class="num">0</span> <span class="kw">END</span>) <span class="kw">AS</span> returns,
+    <span class="fn">round</span>(<span class="num">100.0</span> * <span class="fn">sum</span>(<span class="kw">CASE WHEN</span> o.is_returned <span class="kw">THEN</span> <span class="num">1</span> <span class="kw">ELSE</span> <span class="num">0</span> <span class="kw">END</span>) / <span class="fn">count</span>(*), <span class="num">1</span>) <span class="kw">AS</span> return_rate_pct
+<span class="kw">FROM</span> fact_orders o
+<span class="kw">JOIN</span> dim_product  p <span class="kw">ON</span> p.product_id  = o.product_id
+<span class="kw">JOIN</span> dim_customer c <span class="kw">ON</span> c.customer_id = o.customer_id
+<span class="kw">GROUP BY</span> p.category, c.age_group
+<span class="kw">ORDER BY</span> return_rate_pct <span class="kw">DESC</span>;
+      </div>
+      <div class="code-block">
+        <div class="cb-label">olap_queries.py — Query 3: Month-over-month revenue growth (window function)</div>
+<span class="kw">WITH</span> monthly_revenue <span class="kw">AS</span> (
+    <span class="kw">SELECT</span>
+        d.year, d.month, d.month_name,
+        <span class="fn">sum</span>(o.revenue_eur) <span class="kw">AS</span> revenue
+    <span class="kw">FROM</span> fact_orders o
+    <span class="kw">JOIN</span> dim_date d <span class="kw">ON</span> d.date_id = o.date_id
+    <span class="kw">GROUP BY</span> d.year, d.month, d.month_name
+)
+<span class="kw">SELECT</span>
+    month_name,
+    <span class="fn">round</span>(revenue, <span class="num">2</span>) <span class="kw">AS</span> revenue,
+    <span class="fn">round</span>(<span class="fn">lag</span>(revenue) <span class="kw">OVER</span> (<span class="kw">ORDER BY</span> year, month), <span class="num">2</span>) <span class="kw">AS</span> prev_month,
+    <span class="fn">round</span>(<span class="num">100.0</span> * (revenue - <span class="fn">lag</span>(revenue) <span class="kw">OVER</span> (<span class="kw">ORDER BY</span> year, month))
+           / <span class="fn">lag</span>(revenue) <span class="kw">OVER</span> (<span class="kw">ORDER BY</span> year, month), <span class="num">1</span>) <span class="kw">AS</span> mom_growth_pct
+<span class="kw">FROM</span> monthly_revenue
+<span class="kw">ORDER BY</span> year, month;
+      </div>
+      <div class="code-block">
+        <div class="cb-label">olap_queries.py — Query 4: Top 3 products by revenue per country (RANK window function)</div>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> (
+    <span class="kw">SELECT</span>
+        c.country,
+        p.name    <span class="kw">AS</span> product,
+        p.category,
+        <span class="fn">round</span>(<span class="fn">sum</span>(o.revenue_eur), <span class="num">2</span>) <span class="kw">AS</span> revenue,
+        <span class="fn">RANK</span>() <span class="kw">OVER</span> (<span class="kw">PARTITION BY</span> c.country <span class="kw">ORDER BY</span> <span class="fn">sum</span>(o.revenue_eur) <span class="kw">DESC</span>) <span class="kw">AS</span> rnk
+    <span class="kw">FROM</span> fact_orders o
+    <span class="kw">JOIN</span> dim_customer c <span class="kw">ON</span> c.customer_id = o.customer_id
+    <span class="kw">JOIN</span> dim_product  p <span class="kw">ON</span> p.product_id  = o.product_id
+    <span class="kw">GROUP BY</span> c.country, p.name, p.category
+) ranked
+<span class="kw">WHERE</span> rnk &lt;= <span class="num">3</span>
+<span class="kw">ORDER BY</span> country, rnk;
+      </div>
+      <div class="expected-box">
+        <div class="eb-label">What to observe</div>
+        Each query runs in milliseconds on 100,000 rows. Notice how DuckDB reads only the needed columns (columnar scan). Query 3 uses a <code>lag()</code> window function — common in OLAP but absent from most OLTP query patterns.
+      </div>
+    </div>
+
+    <div class="callout tip">
+      <strong>Full pipeline in one command:</strong> <code>bash lab.sh dw_lab.py</code>
+      <p>This runs all steps automatically: creates the schema, loads 100,000 orders, runs all 4 OLAP queries, exports monthly revenue to <code>revenue.parquet</code>, reads it back, and prints a file-size comparison (Parquet vs CSV). Use this to quickly reset the lab or see everything in sequence.</p>
+    </div>
+
+    <div class="phase-card">
+      <div class="phase-header">
+        <div class="phase-num green">4</div>
+        <div>
+          <div class="phase-title">Challenge Questions</div>
+          <div class="phase-subtitle">Write your own OLAP queries — no hints</div>
+        </div>
+      </div>
+      <div class="checklist">
+        <li>Find the acquisition channel with the highest <strong>average order value</strong> per country. Which channel is most valuable for Germany?</li>
+        <li>Calculate a <strong>running total</strong> of cumulative revenue over 2023 (use <code>SUM() OVER (ORDER BY month)</code>). At what month did you cross 50% of annual revenue?</li>
+        <li>Build a <strong>cohort analysis</strong>: for each acquisition channel, show the return rate and total revenue. Would you adjust marketing spend based on this?</li>
+        <li>Export the monthly revenue query result to a Parquet file — this is already done by <code>dw_lab.py</code> (look for the "STEP 4" section). Open <code>~/dw-lab/revenue.parquet</code> and check: What is the file size compared to <code>revenue.csv</code>? Why is Parquet smaller for columnar analytics workloads?</li>
+        <li>Explain in 2 sentences: Why is the star schema (fact + dimension tables) better than a single flat table for this dataset? Consider query performance, storage, and maintainability.</li>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<footer>
+  SRH Hochschule Heidelberg · Data Engineering 1 · Lecture 13 — Data Warehouse · Prof. Dr.-Ing. Binh Vu
+</footer>
+
+<script>
+// ── Architecture Diagram ───────────────────────────────────────────────────
+const archInfo = {
+  orders:    { label: 'Order Management DB (OLTP Source)', text: 'PostgreSQL running in production — handles thousands of orders per second during peak sales. Schema is <strong>normalised</strong> (3NF) for consistency and low-latency writes. <strong>Never run analytics queries here</strong> — a full table scan on 500 million orders would block application transactions.' },
+  events:    { label: 'Web & App Event Logs (Behavioural Source)', text: 'Kafka topics receive every page view, click, and checkout step as a JSON event. Volume: billions of events/day. Too large and too unstructured for direct DW ingestion — a streaming pipeline (Flink/Spark) pre-aggregates or flattens events before loading.' },
+  marketing: { label: 'Ad Platform APIs (External Source)', text: 'Google Ads and Meta APIs deliver campaign performance data (impressions, clicks, cost, conversions) on a daily schedule. Loaded via connectors (Fivetran, Airbyte) into the DW staging area. No real-time — API latency is typically 24–48 hours.' },
+  returns:   { label: 'Returns & WMS (Operational Source)', text: 'The warehouse management system (WMS) tracks physical returns, carrier scans, and restocking events. Separate OLTP cluster from the order system to avoid contention. Changes in return status are captured via CDC (Change Data Capture) using Debezium → Kafka.' },
+  etl:       { label: 'ETL / ELT Pipeline (Integration Layer)', text: '<strong>Extract:</strong> pull data from each source (batch or CDC streaming).<br><strong>Transform:</strong> clean nulls, standardise country codes, deduplicate events, join datasets.<br><strong>Load:</strong> write into the DW in the target schema.<br><br>Tools: <strong>Fivetran</strong> (managed connectors), <strong>dbt</strong> (SQL transformations in-warehouse), <strong>Apache Airflow</strong> (workflow orchestration), <strong>Apache Spark / Flink</strong> (large-scale batch / stream processing).' },
+  dw:        { label: 'Data Warehouse (Central Analytics Store)', text: 'The single source of truth for all historical business data. Columnar storage makes aggregation queries 10–100× faster than row-store databases. Data is organised in a <strong>Star Schema</strong>: a central Fact table (orders, events) surrounded by Dimension tables (customer, product, date, campaign). Months to years of history retained.' },
+  bi:        { label: 'BI / Reporting (Consumer)', text: 'Business intelligence tools (Tableau, Looker, Metabase, Power BI) connect to the DW via JDBC/ODBC and generate dashboards and reports. Users: operations managers, finance teams, marketing analysts. Queries are pre-aggregated or use materialised views to stay fast.' },
+  analysis:  { label: 'Data Analysis (Consumer)', text: 'Data analysts write SQL or use Python notebooks (Jupyter) to explore the DW directly. They answer ad-hoc business questions, build cohort analyses, and produce one-off reports. The DW\'s separation from production means they can run expensive queries without risk.' },
+  ml:        { label: 'Data Science / ML (Consumer)', text: 'Data scientists pull feature data from the DW into notebooks or ML platforms (SageMaker, Vertex AI). Training data for recommendation engines, churn models, and demand forecasting all comes from the DW. The DW provides clean, joined, historical data — the ML model provides predictions.' },
+  ds:        { label: 'Reverse ETL / APIs (Consumer)', text: 'Processed data flows back out of the DW into operational systems — a process called Reverse ETL. Example: a churn score computed in the DW is pushed back into the CRM (Salesforce) so customer success teams see it next to each account.' },
+};
+function selectArch(key) {
+  const info = archInfo[key];
+  if (!info) return;
+  document.getElementById('arch-info').innerHTML = `<div class="si-label">${info.label}</div>${info.text}`;
+  document.querySelectorAll('.arch-node').forEach(n => n.classList.toggle('dimmed', n.id !== 'an-' + key));
+  setTimeout(() => document.querySelectorAll('.arch-node').forEach(n => n.classList.remove('dimmed')), 3000);
+}
+
+// ── Analytics Evolution ────────────────────────────────────────────────────
+const evoContent = {
+  stage1: {
+    label: 'Stage 1 — Direct Query on Production DB',
+    text: `<strong>Setup:</strong> BI tool connects directly to the production PostgreSQL/MySQL database.<br><br>
+<strong>When it works:</strong> Single data source, low traffic, simple reporting needs. Many early-stage startups start here — it costs nothing extra.<br><br>
+<strong>When it breaks:</strong> Analytics queries (full table scans, GROUP BY across millions of rows) compete with application transactions for I/O and CPU. Users notice slowdowns.<br><br>
+<strong>The rule:</strong> If your production DB handles &lt;100 TPS and analytics run outside business hours, you can survive this stage for a while.`
+  },
+  stage2: {
+    label: 'Stage 2 — Read Replica',
+    text: `<strong>Setup:</strong> A read replica of the production database is created. The BI tool connects to the replica instead of production.<br><br>
+<strong>How it helps:</strong> Analytics workload no longer competes with application transactions. Data is fresh (seconds to minutes of replication lag).<br><br>
+<strong>When it breaks:</strong> If you run on a NoSQL database (MongoDB, Cassandra), there is no standard SQL interface for BI tools. Even with SQL, the read replica is still row-store — complex aggregations remain slow at scale. And if you have <em>multiple</em> source systems, you can't join across replicas.<br><br>
+<strong>Conclusion:</strong> A good intermediate step, but it only works for SQL-based, single-source setups.`
+  },
+  stage3: {
+    label: 'Stage 3 — NoSQL Problem',
+    text: `<strong>The problem:</strong> You run MongoDB, Cassandra, or another NoSQL system as your production DB.<br><br>
+<strong>Two blockers:</strong><br>
+1. <strong>Limited BI tooling:</strong> Most BI tools expect SQL. NoSQL databases have no standardised query interface that BI tools understand.<br>
+2. <strong>Limited analytics capability:</strong> Run a GROUP BY aggregation on a large MongoDB collection and you will quickly understand why — the query is difficult to write and the wait for results is horrific.<br><br>
+<strong>Solution:</strong> Load data from your NoSQL system into a SQL data warehouse. This moves us toward a proper analytics setup — Stage 4.<br><br>
+<strong>Tools for this:</strong> Fivetran, Airbyte, or custom ETL pipelines extract data from MongoDB/Cassandra and load it into Redshift/BigQuery.`
+  },
+  stage4: {
+    label: 'Stage 4 — Full Modern Analytics Stack',
+    text: `<strong>Setup:</strong> Multiple operational sources → ETL/ELT pipeline → central data warehouse → multiple consumers (BI, ML, analysis).<br><br>
+<strong>What you gain:</strong><br>
+• <strong>Single source of truth</strong>: all data in one place, queryable with SQL<br>
+• <strong>Historical data</strong>: years of data retained — not just current state<br>
+• <strong>Separation of concerns</strong>: analytics workload is fully isolated from production<br>
+• <strong>Scale</strong>: MPP architecture handles petabytes with sub-minute query times<br>
+• <strong>Governance</strong>: data quality, access control, and lineage tracking in one place<br><br>
+<strong>Cost:</strong> This requires dedicated engineering effort to build and maintain the pipeline. Justified when analytics needs are complex, sources are multiple, or the business depends on data-driven decisions.`
+  },
+};
+function showEvo(btn, key) {
+  const c = evoContent[key];
+  document.getElementById('evo-detail').innerHTML = `<div class="step-info"><div class="si-label">${c.label}</div>${c.text}</div>`;
+  document.querySelectorAll('.evo-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ── Vendor Tabs ────────────────────────────────────────────────────────────
+function showVendor(btn, vendor) {
+  document.querySelectorAll('.vendor-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.vtab').forEach(b => b.classList.remove('active'));
+  document.getElementById('vendor-' + vendor).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── Scroll-spy ─────────────────────────────────────────────────────────────
+const sections = document.querySelectorAll('[id]');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      document.querySelectorAll('nav.sidebar a').forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id);
+      });
+    }
+  });
+}, { rootMargin: '-30% 0px -60% 0px' });
+sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>
